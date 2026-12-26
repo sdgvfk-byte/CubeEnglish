@@ -90,9 +90,9 @@ export const GuideModal: React.FC<GuideModalProps> = ({ open, onClose }) => {
           <div className="flex items-start gap-2.5 rounded-xl bg-white/[0.03] p-2.5">
             <ArrowUpDown className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
             <div>
-              <span className="font-semibold text-white">Крути кубик вверх-вниз:</span>{' '}
-              свайпай пальцем по кубику на полочке (или крути колёсиком мыши), пока его
-              свечение не совпадёт с цветом русской фразы.
+              <span className="font-semibold text-white">Крути 3D-кубик вверх-вниз:</span>{' '}
+              нажми на кубик на полочке (откроется большой 3D-куб под палец) или свайпай
+              прямо по нему, пока цвет свечения не совпадёт с русской фразой.
             </div>
           </div>
 

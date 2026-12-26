@@ -1,18 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
   HelpCircle,
+  Link2,
   RotateCcw,
+  RotateCw,
+  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { CubeBank } from './components/CubeBank';
+import { BottomDock } from './components/BottomDock';
 import { GuideModal } from './components/GuideModal';
 import { PhraseCard } from './components/PhraseCard';
 import { SentenceShelf } from './components/SentenceShelf';
 import { FACE_VISUALS, LEVELS, POS_META, TENSE_THEMES } from './data/levels';
 import { analyzeShelf, getActiveFace } from './engine/grammarAnalyzer';
-import { CubeDef, PlacedCubeState } from './types';
+import { CubeDef, PartOfSpeech, PlacedCubeState } from './types';
 import {
   playCubeReject,
   playCubeSnap,
@@ -49,7 +53,8 @@ export function App() {
   const [levelIdx, setLevelIdx] = useState(0);
   const [completedIds, setCompletedIds] = useState<string[]>(loadCompleted);
   const [placed, setPlaced] = useState<Record<string, PlacedCubeState>>({});
-  const [selectedCubeId, setSelectedCubeId] = useState<string | null>(null);
+  const [focusedSlotId, setFocusedSlotId] = useState<string | null>(null);
+  const [activeFilterPos, setActiveFilterPos] = useState<PartOfSpeech | 'all'>('all');
   const [drag, setDrag] = useState<DragSession | null>(null);
   const [hoveredSlotId, setHoveredSlotId] = useState<string | null>(null);
   const [rejectedSlotId, setRejectedSlotId] = useState<string | null>(null);
@@ -58,7 +63,7 @@ export function App() {
   const [hideHints, setHideHints] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [compact, setCompact] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 640 : false
+    typeof window !== 'undefined' ? window.innerWidth < 640 : true
   );
 
   const rejectTimerRef = useRef<number | null>(null);
@@ -78,19 +83,16 @@ export function App() {
     return initTelegramMiniApp();
   }, []);
 
-  // Track responsive compact mode for cube sizing
   useEffect(() => {
     const onResize = () => setCompact(window.innerWidth < 640);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Sync audio toggle
   useEffect(() => {
     setSoundEnabled(soundOn);
   }, [soundOn]);
 
-  // Persist completed levels
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(completedIds));
@@ -99,14 +101,15 @@ export function App() {
     }
   }, [completedIds]);
 
-  // Trigger win chime & voice pronunciation when solved
+  // Trigger win chime, haptics & pronunciation on level completion
   useEffect(() => {
     if (analysis.isSolved && !prevSolvedRef.current) {
       playLevelWin();
       setCompletedIds((prev) =>
         prev.includes(level.id) ? prev : [...prev, level.id]
       );
-      setSelectedCubeId(null);
+      setFocusedSlotId(null);
+      setActiveFilterPos('all');
       if (soundOn) {
         const timer = window.setTimeout(() => {
           speakEnglish(analysis.englishPreview);
@@ -118,6 +121,11 @@ export function App() {
     prevSolvedRef.current = analysis.isSolved;
   }, [analysis.isSolved, analysis.englishPreview, level.id, soundOn]);
 
+  const clearReject = useCallback(() => {
+    setRejectedSlotId(null);
+    setRejectReason(null);
+  }, []);
+
   const showReject = useCallback((slotId: string, reason: string) => {
     playCubeReject();
     setRejectedSlotId(slotId);
@@ -126,12 +134,7 @@ export function App() {
     rejectTimerRef.current = window.setTimeout(() => {
       setRejectedSlotId(null);
       setRejectReason(null);
-    }, 2600);
-  }, []);
-
-  const clearReject = useCallback(() => {
-    setRejectedSlotId(null);
-    setRejectReason(null);
+    }, 2400);
   }, []);
 
   const placeCubeInSlot = useCallback(
@@ -140,12 +143,12 @@ export function App() {
       if (!slot) return;
 
       if (slot.pos !== cube.pos) {
-        const cubePosLabel = POS_META[cube.pos].labelRu.toLowerCase();
-        const slotPosLabel = POS_META[slot.pos].labelRu.toLowerCase();
+        const cubePosLabel = POS_META[cube.pos].shortRu.toLowerCase();
+        const slotPosLabel = POS_META[slot.pos].shortRu.toLowerCase();
         const initialText = cube.faces[cube.initialFaceIndex ?? 0].text;
         showReject(
           slotId,
-          `Кубик «${initialText}» (${cubePosLabel}) не подходит сюда — эта полочка только для «${slotPosLabel}».`
+          `«${initialText}» (${cubePosLabel}) не встанет сюда — нужен «${slotPosLabel}»`
         );
         return;
       }
@@ -157,7 +160,6 @@ export function App() {
 
       setPlaced((prev) => {
         const next: Record<string, PlacedCubeState> = {};
-        // Remove cube if it was already placed in another slot
         for (const [k, v] of Object.entries(prev)) {
           if (v.cubeId !== cube.id) {
             next[k] = v;
@@ -169,7 +171,22 @@ export function App() {
         };
         return next;
       });
-      setSelectedCubeId(null);
+
+      // Signature tactile UX: if a rotatable cube needs spinning (e.g., 'do' -> 'did'!),
+      // smoothly open the big 3D Spin Stage right under the user's thumb!
+      const needsSpin =
+        cube.faces.length > 1 &&
+        (slot.expectedCubeId === cube.id
+          ? activeFace.text !== slot.expectedFaceText
+          : Boolean(slot.tenseCarrier));
+
+      if (needsSpin) {
+        setFocusedSlotId(slotId);
+        setActiveFilterPos('all');
+      } else {
+        setFocusedSlotId(null);
+        setActiveFilterPos('all');
+      }
     },
     [level, showReject, clearReject]
   );
@@ -177,28 +194,35 @@ export function App() {
   const handleQuickTapCube = useCallback(
     (cube: CubeDef) => {
       clearReject();
-      const compatibleEmptySlots = level.slots.filter(
+
+      // 1. If a compatible slot is currently focused, drop straight into it
+      if (focusedSlotId) {
+        const focusedSlot = level.slots.find((s) => s.id === focusedSlotId);
+        if (focusedSlot && focusedSlot.pos === cube.pos) {
+          placeCubeInSlot(cube, focusedSlot.id);
+          return;
+        }
+      }
+
+      // 2. Otherwise snap into first compatible empty slot
+      const compatibleEmpty = level.slots.filter(
         (s) => s.pos === cube.pos && !placed[s.id]
       );
-      if (compatibleEmptySlots.length === 1) {
-        placeCubeInSlot(cube, compatibleEmptySlots[0].id);
+      if (compatibleEmpty.length > 0) {
+        placeCubeInSlot(cube, compatibleEmpty[0].id);
         return;
       }
 
-      // If no empty compatible slot, check if there is exactly 1 compatible slot (swap!)
-      const compatibleAllSlots = level.slots.filter((s) => s.pos === cube.pos);
-      if (compatibleAllSlots.length === 1) {
-        placeCubeInSlot(cube, compatibleAllSlots[0].id);
-        return;
+      // 3. Or swap into the compatible occupied slot
+      const compatibleAny = level.slots.filter((s) => s.pos === cube.pos);
+      if (compatibleAny.length > 0) {
+        placeCubeInSlot(cube, compatibleAny[0].id);
       }
-
-      // Multiple compatible slots -> highlight them for user to pick
-      setSelectedCubeId((prev) => (prev === cube.id ? null : cube.id));
     },
-    [level, placed, placeCubeInSlot, clearReject]
+    [level, placed, focusedSlotId, placeCubeInSlot, clearReject]
   );
 
-  // Pointer drag-and-drop listeners for cubes in the bank
+  // Unified Pointer Drag-and-Drop from the Bottom Cube Bank onto the Shelf
   useEffect(() => {
     if (!drag) return;
 
@@ -219,8 +243,7 @@ export function App() {
       const movedEnough = drag.isDragging || Math.hypot(dx, dy) > 8;
 
       if (movedEnough) {
-        const slotId = findSlotAtPoint(e.clientX, e.clientY);
-        setHoveredSlotId(slotId);
+        setHoveredSlotId(findSlotAtPoint(e.clientX, e.clientY));
       }
 
       setDrag((prev) =>
@@ -278,14 +301,46 @@ export function App() {
     });
   };
 
-  const handleSlotClick = (slotId: string) => {
-    if (!selectedCubeId || analysis.isSolved) return;
-    const cube = cubeMap.get(selectedCubeId);
-    if (!cube) return;
-    placeCubeInSlot(cube, slotId);
+  const handleTapEmptySlot = (slotId: string) => {
+    if (analysis.isSolved) return;
+    clearReject();
+    const slot = level.slots.find((s) => s.id === slotId);
+    if (!slot) return;
+
+    if (focusedSlotId === slotId) {
+      setFocusedSlotId(null);
+      setActiveFilterPos('all');
+    } else {
+      playCubeTick(false);
+      setFocusedSlotId(slotId);
+      setActiveFilterPos(slot.pos);
+    }
   };
 
-  const handleRemoveCube = (slotId: string) => {
+  const handleTapPlacedSlot = (slotId: string) => {
+    if (analysis.isSolved) return;
+    clearReject();
+    const p = placed[slotId];
+    const slot = level.slots.find((s) => s.id === slotId);
+    if (!p || !slot) return;
+    const cube = cubeMap.get(p.cubeId);
+    if (!cube) return;
+
+    if (focusedSlotId === slotId) {
+      setFocusedSlotId(null);
+      setActiveFilterPos('all');
+      return;
+    }
+
+    playCubeTick(false);
+    setFocusedSlotId(slotId);
+    if (cube.faces.length === 1) {
+      // Single-face placed cube: filter tray to its POS for effortless 1-tap swap
+      setActiveFilterPos(slot.pos);
+    }
+  };
+
+  const handleRemoveSlot = (slotId: string) => {
     clearReject();
     playCubeTick(false);
     setPlaced((prev) => {
@@ -293,6 +348,8 @@ export function App() {
       delete next[slotId];
       return next;
     });
+    setFocusedSlotId(null);
+    setActiveFilterPos('all');
   };
 
   const handleReturnPlacedCube = (cubeId: string) => {
@@ -306,6 +363,7 @@ export function App() {
       }
       return next;
     });
+    setFocusedSlotId(null);
   };
 
   const handleRotateSlot = (slotId: string, nextSteps: number) => {
@@ -332,7 +390,8 @@ export function App() {
     prevSolvedRef.current = false;
     setLevelIdx(nextIdx);
     setPlaced({});
-    setSelectedCubeId(null);
+    setFocusedSlotId(null);
+    setActiveFilterPos('all');
     setHoveredSlotId(null);
     clearReject();
   };
@@ -340,61 +399,55 @@ export function App() {
   const resetCurrentLevel = () => {
     prevSolvedRef.current = false;
     setPlaced({});
-    setSelectedCubeId(null);
+    setFocusedSlotId(null);
+    setActiveFilterPos('all');
     clearReject();
     playCubeTick(false);
   };
-
-  const activeCube = drag?.isDragging
-    ? drag.cube
-    : selectedCubeId
-      ? cubeMap.get(selectedCubeId) ?? null
-      : null;
 
   const ghostFace = drag?.isDragging
     ? drag.cube.faces[drag.cube.initialFaceIndex ?? 0]
     : null;
   const ghostVisual = ghostFace ? FACE_VISUALS[ghostFace.tense] : null;
 
+  // Compute compact 1-line live status message (fixed slot height — never jumps layout!)
+  const focusedEmptySlot =
+    focusedSlotId && !placed[focusedSlotId]
+      ? level.slots.find((s) => s.id === focusedSlotId) ?? null
+      : null;
+
   return (
-    <div className="relative min-h-dvh w-full overflow-x-hidden bg-[#090B12] text-slate-100">
-      {/* Subtle Ambient Background Aura Reflecting Current Tense */}
+    <div className="relative h-dvh w-full overflow-hidden bg-[#07090F] text-slate-100">
+      {/* Ambient Background Aura Reflecting Current Tense */}
       <div
-        className="pointer-events-none fixed inset-x-0 top-0 h-[420px] opacity-35 blur-3xl transition-all duration-700"
+        className="pointer-events-none fixed inset-x-0 top-0 h-[340px] opacity-35 blur-3xl transition-all duration-700"
         style={{
-          background: `radial-gradient(60% 65% at 50% 0%, ${theme.glowRgba} 0%, transparent 100%)`,
+          background: `radial-gradient(65% 70% at 50% 0%, ${theme.glowRgba} 0%, transparent 100%)`,
         }}
       />
 
-      {/* Main Responsive Shell */}
+      {/* Single-Screen Zero-Scroll Studio Shell */}
       <div
-        className="relative mx-auto flex min-h-dvh max-w-4xl flex-col gap-3.5 px-3 py-3 sm:gap-4 sm:px-5 sm:py-5"
+        className="relative mx-auto flex h-full w-full max-w-3xl flex-col gap-2 px-2.5 sm:gap-3 sm:px-5"
         style={{
-          paddingTop: 'max(0.75rem, calc(var(--tg-safe-top, 0px) + 0.5rem))',
-          paddingBottom: 'max(0.75rem, calc(var(--tg-safe-bottom, 0px) + 0.5rem))',
+          paddingTop: 'max(0.5rem, calc(var(--tg-safe-top, 0px) + 0.35rem))',
+          paddingBottom: 'max(0.5rem, calc(var(--tg-safe-bottom, 0px) + 0.35rem))',
         }}
       >
-        {/* Top Bar */}
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          {/* Brand */}
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-slate-900/90 shadow-lg">
-              <img src="./cube-icon.svg" alt="CUBE" className="h-6 w-6" />
-            </div>
-            <div>
-              <div className="font-display text-base font-bold leading-none tracking-tight text-white">
-                CUBE
-              </div>
-              <div className="mt-0.5 text-[10px] font-medium text-slate-400">
-                Времена на кубиках
-              </div>
-            </div>
+        {/* 1. COMPACT SINGLE-ROW TOP HEADER */}
+        <header className="flex h-9 shrink-0 items-center justify-between gap-2">
+          {/* Brand Logo */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <img src="./cube-icon.svg" alt="CUBE" className="h-6 w-6 rounded-md" />
+            <span className="font-display text-sm font-bold tracking-tight text-white hidden xs:inline sm:inline">
+              CUBE
+            </span>
           </div>
 
-          {/* Level Selector Pills */}
+          {/* Sleek Level Selector Dots/Numbers */}
           <nav
             aria-label="Выбор фразы"
-            className="order-3 flex w-full items-center justify-center gap-1.5 sm:order-2 sm:w-auto"
+            className="no-scrollbar flex items-center gap-1 overflow-x-auto"
           >
             {LEVELS.map((lv, idx) => {
               const lvTheme = TENSE_THEMES[lv.targetTense];
@@ -407,17 +460,17 @@ export function App() {
                   type="button"
                   onClick={() => switchLevel(idx)}
                   title={`${lv.number}. ${lv.ruPhrase}`}
-                  className={`relative flex h-8 min-w-[36px] items-center justify-center gap-1 rounded-xl border px-2 text-xs font-bold transition-all cursor-pointer ${
+                  className={`flex h-7 min-w-[30px] items-center justify-center gap-0.5 rounded-lg border px-1.5 text-[11px] font-bold transition-all cursor-pointer ${
                     isCurrent
-                      ? 'scale-105 text-white'
-                      : 'border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.08] hover:text-slate-200'
+                      ? 'text-white'
+                      : 'border-white/8 bg-white/[0.03] text-slate-400 hover:bg-white/[0.08]'
                   }`}
                   style={
                     isCurrent
                       ? {
                           borderColor: lvTheme.borderHex,
                           backgroundColor: lvTheme.softBg,
-                          boxShadow: `0 0 14px ${lvTheme.glowRgba.replace('0.58', '0.35').replace('0.56', '0.35')}`,
+                          boxShadow: `0 0 12px ${lvTheme.glowRgba.replace('0.58', '0.32').replace('0.56', '0.32')}`,
                         }
                       : undefined
                   }
@@ -427,120 +480,158 @@ export function App() {
                     style={{ backgroundColor: lvTheme.colorHex }}
                   />
                   <span>{lv.number}</span>
-                  {isDone && (
-                    <Check className="h-3 w-3 text-emerald-400" />
-                  )}
+                  {isDone && <Check className="h-2.5 w-2.5 text-emerald-400" />}
                 </button>
               );
             })}
           </nav>
 
-          {/* Right Action Controls */}
-          <div className="order-2 flex items-center gap-1.5 sm:order-3">
+          {/* Compact Utility Icons */}
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={resetCurrentLevel}
-              title="Очистить полочку"
               aria-label="Очистить полочку"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 transition hover:bg-white/10 hover:text-white active:scale-90 cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/8 bg-white/[0.04] text-slate-300 transition hover:bg-white/10 active:scale-90 cursor-pointer"
             >
-              <RotateCcw className="h-4 w-4" />
+              <RotateCcw className="h-3.5 w-3.5" />
             </button>
 
             <button
               type="button"
               onClick={() => setSoundOn((v) => !v)}
-              title={soundOn ? 'Выключить звук' : 'Включить звук'}
               aria-label={soundOn ? 'Выключить звук' : 'Включить звук'}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 transition hover:bg-white/10 hover:text-white active:scale-90 cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/8 bg-white/[0.04] text-slate-300 transition hover:bg-white/10 active:scale-90 cursor-pointer"
             >
-              {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4 text-slate-500" />}
+              {soundOn ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5 text-slate-500" />
+              )}
             </button>
 
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              title="Как работает метод"
               aria-label="Как работает метод"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-300 transition hover:bg-white/10 hover:text-white active:scale-90 cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/8 bg-white/[0.04] text-slate-300 transition hover:bg-white/10 active:scale-90 cursor-pointer"
             >
-              <HelpCircle className="h-4 w-4" />
+              <HelpCircle className="h-3.5 w-3.5" />
             </button>
           </div>
         </header>
 
-        {/* 1. TOP: Target Russian Phrase with Tense Glow */}
+        {/* 2. GLOWING RUSSIAN PHRASE CARD */}
         <PhraseCard
           level={level}
           analysis={analysis}
           hideHints={hideHints}
           onToggleHideHints={() => setHideHints((h) => !h)}
-          onSpeak={() => speakEnglish(analysis.englishPreview)}
-          onNextLevel={() => {
-            if (levelIdx + 1 < LEVELS.length) switchLevel(levelIdx + 1);
-          }}
-          hasNextLevel={levelIdx + 1 < LEVELS.length}
         />
 
-        {/* 2. MIDDLE: Interactive 3D Sentence Shelf */}
+        {/* 3. MAGNETIC 3D SENTENCE SHELF (ALL SLOTS ALWAYS IN VIEW) */}
         <SentenceShelf
           level={level}
           placed={placed}
           analysis={analysis}
-          activeCube={activeCube}
+          draggingCube={drag?.isDragging ? drag.cube : null}
+          focusedSlotId={focusedSlotId}
           hoveredSlotId={hoveredSlotId}
           rejectedSlotId={rejectedSlotId}
-          rejectReason={rejectReason}
-          onSlotClick={handleSlotClick}
-          onRemoveCube={handleRemoveCube}
+          onTapEmptySlot={handleTapEmptySlot}
+          onTapPlacedSlot={handleTapPlacedSlot}
           onRotateSlot={handleRotateSlot}
           compact={compact}
         />
 
-        {/* 3. BOTTOM: Categorized Word Cubes Bank */}
-        <CubeBank
+        {/* 4. SLIM LIVE STATUS / GRAMMAR INSIGHT BAR (ZERO LAYOUT JUMP) */}
+        <div className="shrink-0">
+          {rejectReason ? (
+            <div className="flex items-center gap-2 rounded-xl border border-rose-500/45 bg-rose-950/60 px-3 py-1.5 text-[11.5px] leading-snug text-rose-100 animate-snap-pop">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+              <span className="truncate">{rejectReason}</span>
+            </div>
+          ) : analysis.hint && analysis.hint.kind !== 'solved' ? (
+            <div
+              className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-[11.5px] leading-snug transition-colors ${
+                analysis.hint.kind === 'double-tense'
+                  ? 'border-amber-400/55 bg-amber-950/50 text-amber-100'
+                  : analysis.hint.kind === 'tense-locked'
+                    ? 'border-sky-400/40 bg-sky-950/45 text-sky-100'
+                    : analysis.hint.kind === 'wrong-word'
+                      ? 'border-rose-400/40 bg-rose-950/40 text-rose-100'
+                      : 'border-indigo-400/35 bg-indigo-950/40 text-indigo-100'
+              }`}
+            >
+              {analysis.hint.kind === 'double-tense' ? (
+                <Link2 className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+              ) : analysis.hint.kind === 'tense-locked' ? (
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-sky-300" />
+              ) : (
+                <RotateCw className="h-3.5 w-3.5 shrink-0 text-indigo-300" />
+              )}
+              <span className="line-clamp-2">
+                <strong className="font-semibold">{analysis.hint.title}:</strong>{' '}
+                {analysis.hint.message}
+              </span>
+            </div>
+          ) : !analysis.isSolved ? (
+            <div className="flex items-center justify-center rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-1.5 text-[11px] text-slate-400">
+              {focusedEmptySlot ? (
+                <span>
+                  Выбери кубик <strong className="text-slate-200">«{focusedEmptySlot.label}»</strong> снизу
+                </span>
+              ) : analysis.filledCount === 0 ? (
+                <span>Перетащи кубик на полочку или просто нажми на него</span>
+              ) : (
+                <span>Свайпай кубик вверх-вниз или нажми на него для 3D-вращения</span>
+              )}
+            </div>
+          ) : null}
+        </div>
+
+        {/* 5. SMART THUMB-ZONE BOTTOM DOCK (Cube Bank / Hero 3D Spinner / Victory) */}
+        <BottomDock
           level={level}
           placed={placed}
-          selectedCubeId={selectedCubeId}
+          analysis={analysis}
+          focusedSlotId={focusedSlotId}
+          activeFilterPos={activeFilterPos}
           draggingCubeId={drag?.isDragging ? drag.cube.id : null}
           hideHints={hideHints}
+          hasNextLevel={levelIdx + 1 < LEVELS.length}
+          onChangeFilterPos={(pos) => {
+            setActiveFilterPos(pos);
+            if (pos === 'all') setFocusedSlotId(null);
+          }}
           onCubePointerDown={handleCubePointerDown}
+          onRotateSlot={handleRotateSlot}
+          onRemoveSlot={handleRemoveSlot}
           onReturnPlacedCube={handleReturnPlacedCube}
+          onCloseFocus={() => {
+            setFocusedSlotId(null);
+            setActiveFilterPos('all');
+          }}
+          onSpeak={() => speakEnglish(analysis.englishPreview)}
+          onNextLevel={() => {
+            if (levelIdx + 1 < LEVELS.length) switchLevel(levelIdx + 1);
+          }}
         />
-
-        {/* Compact Color Legend Footer */}
-        <footer className="mt-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 pb-2 pt-1 text-[11px] text-slate-400">
-          {(['past', 'present', 'future'] as const).map((t) => {
-            const th = TENSE_THEMES[t];
-            return (
-              <div key={t} className="flex items-center gap-1.5">
-                <span
-                  className="h-2.5 w-2.5 rounded-full"
-                  style={{
-                    backgroundColor: th.colorHex,
-                    boxShadow: `0 0 8px ${th.colorHex}`,
-                  }}
-                />
-                <span>{th.labelRu}</span>
-              </div>
-            );
-          })}
-        </footer>
       </div>
 
-      {/* Floating 3D Drag Ghost Overlay */}
+      {/* Floating 3D Physical Drag Ghost */}
       {drag?.isDragging && ghostFace && ghostVisual && (
         <div
-          className="pointer-events-none fixed z-50 flex flex-col items-center justify-center rounded-2xl px-4 py-3 shadow-2xl"
+          className="pointer-events-none fixed z-50 flex flex-col items-center justify-center rounded-2xl px-4 py-2.5"
           style={{
             left: drag.x,
             top: drag.y,
-            transform: 'translate(-50%, -62%) scale(1.08)',
+            transform: 'translate(-50%, -72%) scale(1.1) rotate(-2deg)',
             minWidth: 92,
-            minHeight: 66,
+            minHeight: 62,
             background: ghostVisual.surface,
             border: `2px solid ${ghostVisual.border}`,
-            boxShadow: `0 18px 36px rgba(0,0,0,0.6), ${ghostVisual.glow}`,
+            boxShadow: `0 18px 34px rgba(0,0,0,0.68), 0 4px 0 rgba(4,7,15,0.9), ${ghostVisual.glow}`,
           }}
         >
           <span
@@ -549,13 +640,13 @@ export function App() {
           >
             {ghostFace.text}
           </span>
-          <span className="mt-1 text-[10px] font-medium text-slate-300/85">
+          <span className="mt-1 text-[9.5px] font-semibold text-slate-300/85">
             {POS_META[drag.cube.pos].shortRu}
           </span>
         </div>
       )}
 
-      {/* How-To / Legend Modal */}
+      {/* Compact How-To Modal */}
       <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );
