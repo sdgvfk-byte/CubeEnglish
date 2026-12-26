@@ -15,8 +15,13 @@ import { GuideModal } from './components/GuideModal';
 import { PhraseCard } from './components/PhraseCard';
 import { SentenceShelf } from './components/SentenceShelf';
 import { FACE_VISUALS, LEVELS, POS_META, TENSE_THEMES } from './data/levels';
-import { analyzeShelf, getActiveFace } from './engine/grammarAnalyzer';
-import { CubeDef, PartOfSpeech, PlacedCubeState } from './types';
+import {
+  analyzeShelf,
+  getActiveFace,
+  getDefaultFace,
+  isCubeRotatable,
+} from './engine/grammarAnalyzer';
+import { CubeDef, PartOfSpeech, PlacedCubeState, TenseLevel } from './types';
 import {
   playCubeReject,
   playCubeSnap,
@@ -78,7 +83,6 @@ export function App() {
 
   const analysis = useMemo(() => analyzeShelf(level, placed), [level, placed]);
 
-  // Initialize Telegram Mini App SDK (fullscreen, disableVerticalSwipes, haptics, dark header)
   useEffect(() => {
     return initTelegramMiniApp();
   }, []);
@@ -101,7 +105,6 @@ export function App() {
     }
   }, [completedIds]);
 
-  // Trigger win chime, haptics & pronunciation on level completion
   useEffect(() => {
     if (analysis.isSolved && !prevSolvedRef.current) {
       playLevelWin();
@@ -145,17 +148,22 @@ export function App() {
       if (slot.pos !== cube.pos) {
         const cubePosLabel = POS_META[cube.pos].shortRu.toLowerCase();
         const slotPosLabel = POS_META[slot.pos].shortRu.toLowerCase();
-        const initialText = cube.faces[cube.initialFaceIndex ?? 0].text;
+        const defaultText = getDefaultFace(cube).text;
         showReject(
           slotId,
-          `«${initialText}» (${cubePosLabel}) не встанет сюда — нужен «${slotPosLabel}»`
+          `«${defaultText}» (${cubePosLabel}) не встанет сюда — нужен «${slotPosLabel}»`
         );
         return;
       }
 
       clearReject();
-      const initialSteps = cube.initialFaceIndex ?? 0;
-      const activeFace = getActiveFace(cube, initialSteps);
+      // Every cube always starts at simple Present (tenseLevel: 0, formIndex: 0)!
+      const initialState: PlacedCubeState = {
+        cubeId: cube.id,
+        tenseLevel: 0,
+        formIndex: 0,
+      };
+      const activeFace = getActiveFace(cube, initialState);
       playCubeSnap(activeFace.tense === level.targetTense);
 
       setPlaced((prev) => {
@@ -165,17 +173,12 @@ export function App() {
             next[k] = v;
           }
         }
-        next[slotId] = {
-          cubeId: cube.id,
-          rotationSteps: initialSteps,
-        };
+        next[slotId] = initialState;
         return next;
       });
 
-      // Signature tactile UX: if a rotatable cube needs spinning (e.g., 'do' -> 'did'!),
-      // smoothly open the big 3D Spin Stage right under the user's thumb!
       const needsSpin =
-        cube.faces.length > 1 &&
+        isCubeRotatable(cube) &&
         (slot.expectedCubeId === cube.id
           ? activeFace.text !== slot.expectedFaceText
           : Boolean(slot.tenseCarrier));
@@ -195,7 +198,6 @@ export function App() {
     (cube: CubeDef) => {
       clearReject();
 
-      // 1. If a compatible slot is currently focused, drop straight into it
       if (focusedSlotId) {
         const focusedSlot = level.slots.find((s) => s.id === focusedSlotId);
         if (focusedSlot && focusedSlot.pos === cube.pos) {
@@ -204,7 +206,6 @@ export function App() {
         }
       }
 
-      // 2. Otherwise snap into first compatible empty slot
       const compatibleEmpty = level.slots.filter(
         (s) => s.pos === cube.pos && !placed[s.id]
       );
@@ -213,7 +214,6 @@ export function App() {
         return;
       }
 
-      // 3. Or swap into the compatible occupied slot
       const compatibleAny = level.slots.filter((s) => s.pos === cube.pos);
       if (compatibleAny.length > 0) {
         placeCubeInSlot(cube, compatibleAny[0].id);
@@ -222,7 +222,6 @@ export function App() {
     [level, placed, focusedSlotId, placeCubeInSlot, clearReject]
   );
 
-  // Unified Pointer Drag-and-Drop from the Bottom Cube Bank onto the Shelf
   useEffect(() => {
     if (!drag) return;
 
@@ -334,8 +333,7 @@ export function App() {
 
     playCubeTick(false);
     setFocusedSlotId(slotId);
-    if (cube.faces.length === 1) {
-      // Single-face placed cube: filter tray to its POS for effortless 1-tap swap
+    if (!isCubeRotatable(cube)) {
       setActiveFilterPos(slot.pos);
     }
   };
@@ -366,21 +364,29 @@ export function App() {
     setFocusedSlotId(null);
   };
 
-  const handleRotateSlot = (slotId: string, nextSteps: number) => {
+  const handleChangeSlotCubeState = (
+    slotId: string,
+    nextLevel: TenseLevel,
+    nextFormIndex: number
+  ) => {
     clearReject();
     setPlaced((prev) => {
       const current = prev[slotId];
       if (!current) return prev;
       const cube = cubeMap.get(current.cubeId);
       if (cube) {
-        const nextFace = getActiveFace(cube, nextSteps);
+        const nextFace = getActiveFace(cube, {
+          tenseLevel: nextLevel,
+          formIndex: nextFormIndex,
+        });
         playCubeTick(nextFace.tense === level.targetTense);
       }
       return {
         ...prev,
         [slotId]: {
           ...current,
-          rotationSteps: nextSteps,
+          tenseLevel: nextLevel,
+          formIndex: nextFormIndex,
         },
       };
     });
@@ -405,12 +411,9 @@ export function App() {
     playCubeTick(false);
   };
 
-  const ghostFace = drag?.isDragging
-    ? drag.cube.faces[drag.cube.initialFaceIndex ?? 0]
-    : null;
+  const ghostFace = drag?.isDragging ? getDefaultFace(drag.cube) : null;
   const ghostVisual = ghostFace ? FACE_VISUALS[ghostFace.tense] : null;
 
-  // Compute compact 1-line live status message (fixed slot height — never jumps layout!)
   const focusedEmptySlot =
     focusedSlotId && !placed[focusedSlotId]
       ? level.slots.find((s) => s.id === focusedSlotId) ?? null
@@ -418,7 +421,6 @@ export function App() {
 
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-[#07090F] text-slate-100">
-      {/* Ambient Background Aura Reflecting Current Tense */}
       <div
         className="pointer-events-none fixed inset-x-0 top-0 h-[340px] opacity-35 blur-3xl transition-all duration-700"
         style={{
@@ -426,7 +428,6 @@ export function App() {
         }}
       />
 
-      {/* Single-Screen Zero-Scroll Studio Shell */}
       <div
         className="relative mx-auto flex h-full w-full max-w-3xl flex-col gap-2 px-2.5 sm:gap-3 sm:px-5"
         style={{
@@ -436,15 +437,13 @@ export function App() {
       >
         {/* 1. COMPACT SINGLE-ROW TOP HEADER */}
         <header className="flex h-9 shrink-0 items-center justify-between gap-2">
-          {/* Brand Logo */}
           <div className="flex items-center gap-1.5 shrink-0">
             <img src="./cube-icon.svg" alt="CUBE" className="h-6 w-6 rounded-md" />
-            <span className="font-display text-sm font-bold tracking-tight text-white hidden xs:inline sm:inline">
+            <span className="font-display text-sm font-bold tracking-tight text-white hidden sm:inline">
               CUBE
             </span>
           </div>
 
-          {/* Sleek Level Selector Dots/Numbers */}
           <nav
             aria-label="Выбор фразы"
             className="no-scrollbar flex items-center gap-1 overflow-x-auto"
@@ -486,7 +485,6 @@ export function App() {
             })}
           </nav>
 
-          {/* Compact Utility Icons */}
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
@@ -529,7 +527,7 @@ export function App() {
           onToggleHideHints={() => setHideHints((h) => !h)}
         />
 
-        {/* 3. MAGNETIC 3D SENTENCE SHELF (ALL SLOTS ALWAYS IN VIEW) */}
+        {/* 3. MAGNETIC 3D SENTENCE SHELF */}
         <SentenceShelf
           level={level}
           placed={placed}
@@ -540,11 +538,11 @@ export function App() {
           rejectedSlotId={rejectedSlotId}
           onTapEmptySlot={handleTapEmptySlot}
           onTapPlacedSlot={handleTapPlacedSlot}
-          onRotateSlot={handleRotateSlot}
+          onChangeSlotCubeState={handleChangeSlotCubeState}
           compact={compact}
         />
 
-        {/* 4. SLIM LIVE STATUS / GRAMMAR INSIGHT BAR (ZERO LAYOUT JUMP) */}
+        {/* 4. SLIM LIVE STATUS / GRAMMAR INSIGHT BAR */}
         <div className="shrink-0">
           {rejectReason ? (
             <div className="flex items-center gap-2 rounded-xl border border-rose-500/45 bg-rose-950/60 px-3 py-1.5 text-[11.5px] leading-snug text-rose-100 animate-snap-pop">
@@ -584,13 +582,13 @@ export function App() {
               ) : analysis.filledCount === 0 ? (
                 <span>Перетащи кубик на полочку или просто нажми на него</span>
               ) : (
-                <span>Свайпай кубик вверх-вниз или нажми на него для 3D-вращения</span>
+                <span>↑↓ время · ←→ формы внутри времени · тап по кубику — 3D-куб</span>
               )}
             </div>
           ) : null}
         </div>
 
-        {/* 5. SMART THUMB-ZONE BOTTOM DOCK (Cube Bank / Hero 3D Spinner / Victory) */}
+        {/* 5. SMART THUMB-ZONE BOTTOM DOCK */}
         <BottomDock
           level={level}
           placed={placed}
@@ -605,7 +603,7 @@ export function App() {
             if (pos === 'all') setFocusedSlotId(null);
           }}
           onCubePointerDown={handleCubePointerDown}
-          onRotateSlot={handleRotateSlot}
+          onChangeSlotCubeState={handleChangeSlotCubeState}
           onRemoveSlot={handleRemoveSlot}
           onReturnPlacedCube={handleReturnPlacedCube}
           onCloseFocus={() => {
@@ -646,7 +644,6 @@ export function App() {
         </div>
       )}
 
-      {/* Compact How-To Modal */}
       <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );

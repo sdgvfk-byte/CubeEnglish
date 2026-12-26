@@ -1,7 +1,13 @@
 import React from 'react';
 import { Check, RotateCw } from 'lucide-react';
 import { POS_META, TENSE_THEMES } from '../data/levels';
-import { CubeDef, GrammarAnalysis, LevelDef, PlacedCubeState } from '../types';
+import {
+  CubeDef,
+  GrammarAnalysis,
+  LevelDef,
+  PlacedCubeState,
+  TenseLevel,
+} from '../types';
 import { ShelfCube3D } from './ShelfCube3D';
 
 interface SentenceShelfProps {
@@ -14,7 +20,11 @@ interface SentenceShelfProps {
   rejectedSlotId: string | null;
   onTapEmptySlot: (slotId: string) => void;
   onTapPlacedSlot: (slotId: string) => void;
-  onRotateSlot: (slotId: string, nextSteps: number) => void;
+  onChangeSlotCubeState: (
+    slotId: string,
+    nextLevel: TenseLevel,
+    nextFormIndex: number
+  ) => void;
   compact: boolean;
 }
 
@@ -28,7 +38,7 @@ export const SentenceShelf: React.FC<SentenceShelfProps> = ({
   rejectedSlotId,
   onTapEmptySlot,
   onTapPlacedSlot,
-  onRotateSlot,
+  onChangeSlotCubeState,
   compact,
 }) => {
   const cubeMap = new Map(level.cubes.map((c) => [c.id, c]));
@@ -47,7 +57,6 @@ export const SentenceShelf: React.FC<SentenceShelfProps> = ({
           : '0 10px 28px -12px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255,255,255,0.05)',
       }}
     >
-      {/* Centered Magnetic Slots Grid (4+3 cleanly on mobile, single row on desktop) */}
       <div className="flex flex-wrap items-end justify-center gap-x-1.5 gap-y-2.5 sm:gap-x-2.5 sm:gap-y-3">
         {level.slots.map((slot, index) => {
           const p = placed[slot.id];
@@ -99,8 +108,11 @@ export const SentenceShelf: React.FC<SentenceShelfProps> = ({
                 >
                   <ShelfCube3D
                     cube={placedCube}
-                    rotationSteps={p.rotationSteps}
-                    onRotateSteps={(steps) => onRotateSlot(slot.id, steps)}
+                    tenseLevel={p.tenseLevel}
+                    formIndex={p.formIndex}
+                    onChangeCubeState={(nextLvl, nextForm) =>
+                      onChangeSlotCubeState(slot.id, nextLvl, nextForm)
+                    }
                     onTapCube={() => onTapPlacedSlot(slot.id)}
                     targetTense={level.targetTense}
                     isFocused={isFocused}
@@ -110,7 +122,6 @@ export const SentenceShelf: React.FC<SentenceShelfProps> = ({
                   />
                 </div>
               ) : (
-                /* Empty Magnetic Socket */
                 <button
                   type="button"
                   onClick={() => onTapEmptySlot(slot.id)}
@@ -133,7 +144,6 @@ export const SentenceShelf: React.FC<SentenceShelfProps> = ({
                     {index + 1}
                   </span>
 
-                  {/* Glowing beacon dot on the slot that carries the sentence's tense color */}
                   {slot.tenseCarrier && (
                     <span
                       className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full animate-pulse"
@@ -209,7 +219,6 @@ export const SentenceShelf: React.FC<SentenceShelfProps> = ({
           );
         })}
 
-        {/* Trailing Punctuation */}
         <div className="flex flex-col items-center pb-5 pl-0.5">
           <span
             className="font-display text-2xl font-bold transition-colors duration-300"

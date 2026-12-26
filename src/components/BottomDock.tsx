@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  ArrowDown,
+  ArrowLeftRight,
   ArrowRight,
+  ArrowUp,
   ArrowUpDown,
   Check,
   Sparkles,
@@ -8,13 +11,20 @@ import {
   Volume2,
 } from 'lucide-react';
 import { FACE_VISUALS, POS_META, POS_ORDER, TENSE_THEMES } from '../data/levels';
-import { getActiveFace } from '../engine/grammarAnalyzer';
+import {
+  getActiveFace,
+  getDefaultFace,
+  getFormsAtLevel,
+  hasVerticalAxis,
+  isCubeRotatable,
+} from '../engine/grammarAnalyzer';
 import {
   CubeDef,
   GrammarAnalysis,
   LevelDef,
   PartOfSpeech,
   PlacedCubeState,
+  TenseLevel,
 } from '../types';
 import { HeroCube3D } from './HeroCube3D';
 
@@ -29,13 +39,23 @@ interface BottomDockProps {
   hasNextLevel: boolean;
   onChangeFilterPos: (pos: PartOfSpeech | 'all') => void;
   onCubePointerDown: (e: React.PointerEvent, cube: CubeDef) => void;
-  onRotateSlot: (slotId: string, nextSteps: number) => void;
+  onChangeSlotCubeState: (
+    slotId: string,
+    nextLevel: TenseLevel,
+    nextFormIndex: number
+  ) => void;
   onRemoveSlot: (slotId: string) => void;
   onReturnPlacedCube: (cubeId: string) => void;
   onCloseFocus: () => void;
   onSpeak: () => void;
   onNextLevel: () => void;
 }
+
+const TIME_STEPS: { level: TenseLevel; label: string; color: string; short: string }[] = [
+  { level: 1, label: 'Будущее', short: 'Буд.', color: '#FB7185' },
+  { level: 0, label: 'Настоящее', short: 'Наст.', color: '#FACC15' },
+  { level: -1, label: 'Прошедшее', short: 'Прош.', color: '#38BDF8' },
+];
 
 export const BottomDock: React.FC<BottomDockProps> = ({
   level,
@@ -48,13 +68,21 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   hasNextLevel,
   onChangeFilterPos,
   onCubePointerDown,
-  onRotateSlot,
+  onChangeSlotCubeState,
   onRemoveSlot,
   onReturnPlacedCube,
   onCloseFocus,
   onSpeak,
   onNextLevel,
 }) => {
+  const [extAnim, setExtAnim] = useState<{
+    id: number;
+    axis: 'x' | 'y';
+    dir: -1 | 1;
+    nextLevel: TenseLevel;
+    nextFormIndex: number;
+  } | null>(null);
+
   const theme = TENSE_THEMES[level.targetTense];
   const cubeMap = new Map(level.cubes.map((c) => [c.id, c]));
   const focusedSlot = focusedSlotId
@@ -64,7 +92,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   const focusedCube = focusedPlaced ? cubeMap.get(focusedPlaced.cubeId) ?? null : null;
 
   // =========================================================
-  // MODE 1: VICTORY CARD (when phrase is completely solved!)
+  // MODE 1: VICTORY CARD
   // =========================================================
   if (analysis.isSolved) {
     return (
@@ -124,30 +152,42 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   }
 
   // =========================================================
-  // MODE 2: HERO 3D SPIN STAGE (when a rotatable placed cube is focused!)
+  // MODE 2: HERO 2-AXIS 3D SPIN STAGE (↑↓ Time · ←→ Forms!)
   // =========================================================
-  if (focusedSlot && focusedPlaced && focusedCube && focusedCube.faces.length > 1) {
-    const activeFace = getActiveFace(focusedCube, focusedPlaced.rotationSteps);
-    const activeFaceIdx =
-      ((focusedPlaced.rotationSteps % focusedCube.faces.length) +
-        focusedCube.faces.length) %
-      focusedCube.faces.length;
+  if (focusedSlot && focusedPlaced && focusedCube && isCubeRotatable(focusedCube)) {
+    const activeFace = getActiveFace(focusedCube, focusedPlaced);
+    const hasVert = hasVerticalAxis(focusedCube);
+    const currentForms = getFormsAtLevel(focusedCube, focusedPlaced.tenseLevel);
+    const hasHoriz = currentForms.length > 1;
     const isSlotCorrect = analysis.slotFeedback[focusedSlot.id]?.status === 'correct';
     const posMeta = POS_META[focusedSlot.pos];
 
-    const spinToFaceIndex = (targetIdx: number) => {
-      // Shortest angular path around the 4-face cube
-      let diff = targetIdx - activeFaceIdx;
-      if (diff > 2) diff -= 4;
-      if (diff < -2) diff += 4;
-      if (diff !== 0) {
-        onRotateSlot(focusedSlot.id, focusedPlaced.rotationSteps + diff);
-      }
+    const triggerVertical = (targetLvl: TenseLevel) => {
+      if (targetLvl === focusedPlaced.tenseLevel) return;
+      if (getFormsAtLevel(focusedCube, targetLvl).length === 0) return;
+      setExtAnim({
+        id: Date.now() + Math.random(),
+        axis: 'x',
+        dir: targetLvl > focusedPlaced.tenseLevel ? 1 : -1,
+        nextLevel: targetLvl,
+        nextFormIndex: 0,
+      });
+    };
+
+    const triggerHorizontal = (targetFormIdx: number) => {
+      if (targetFormIdx === focusedPlaced.formIndex) return;
+      setExtAnim({
+        id: Date.now() + Math.random(),
+        axis: 'y',
+        dir: targetFormIdx > focusedPlaced.formIndex ? 1 : -1,
+        nextLevel: focusedPlaced.tenseLevel,
+        nextFormIndex: targetFormIdx,
+      });
     };
 
     return (
       <section className="animate-dock-in relative flex flex-1 min-h-0 flex-col justify-between rounded-2xl border border-white/12 bg-[#0B101D]/95 p-3 sm:p-4">
-        {/* Top Inspector Controls */}
+        {/* Top Inspector Bar */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span
@@ -161,10 +201,12 @@ export const BottomDock: React.FC<BottomDockProps> = ({
             </span>
             <div className="min-w-0">
               <div className="truncate text-xs font-bold text-white leading-tight">
-                Крути кубик вверх или вниз
+                {hasVert
+                  ? '↑↓ Время · ←→ Формы'
+                  : '←→ Вращай влево-вправо'}
               </div>
               <div className="truncate text-[10px] text-slate-400">
-                {focusedSlot.label} · {activeFace.hint ?? focusedCube.ruHint}
+                {activeFace.hint ?? focusedCube.ruHint}
               </div>
             </div>
           </div>
@@ -203,32 +245,105 @@ export const BottomDock: React.FC<BottomDockProps> = ({
           </div>
         </div>
 
-        {/* Center: Giant Tilted 3D Cube Spin Arena */}
-        <HeroCube3D
-          key={focusedSlot.id}
-          cube={focusedCube}
-          rotationSteps={focusedPlaced.rotationSteps}
-          onRotateSteps={(steps) => onRotateSlot(focusedSlot.id, steps)}
-          targetTense={level.targetTense}
-        />
+        {/* Center Arena: Bounded Vertical Time Rail + True Square 2-Axis 3D Cube */}
+        <div className="flex flex-1 min-h-0 items-center justify-center gap-3 sm:gap-6">
+          {/* Left Vertical Time Rail (Future ↑ / Present ● / Past ↓) */}
+          {hasVert && (
+            <div className="flex flex-col items-stretch gap-1.5">
+              {TIME_STEPS.map((step) => {
+                const exists = getFormsAtLevel(focusedCube, step.level).length > 0;
+                const isActive = focusedPlaced.tenseLevel === step.level;
+                if (!exists) return null;
 
-        {/* Bottom: 4 Direct Face Selector Pills (Visualizing all 4 faces + colors) */}
-        <div className="grid grid-cols-4 gap-1.5">
-          {focusedCube.faces.map((face, idx) => {
+                return (
+                  <button
+                    key={step.level}
+                    type="button"
+                    onClick={() => triggerVertical(step.level)}
+                    className={`flex items-center gap-1.5 rounded-xl border px-2 py-1 text-[10.5px] font-bold transition-all active:scale-95 cursor-pointer ${
+                      isActive
+                        ? 'text-white scale-[1.04]'
+                        : 'border-white/8 bg-white/[0.03] text-slate-500 hover:text-slate-300'
+                    }`}
+                    style={
+                      isActive
+                        ? {
+                            borderColor: step.color,
+                            backgroundColor: `${step.color}24`,
+                            boxShadow: `0 0 12px ${step.color}44`,
+                          }
+                        : undefined
+                    }
+                  >
+                    {step.level === 1 ? (
+                      <ArrowUp className="h-3 w-3" style={{ color: step.color }} />
+                    ) : step.level === -1 ? (
+                      <ArrowDown className="h-3 w-3" style={{ color: step.color }} />
+                    ) : (
+                      <span
+                        className="h-2 w-2 rounded-full mx-0.5"
+                        style={{ backgroundColor: step.color }}
+                      />
+                    )}
+                    <span>{step.short}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Square 2-Axis 3D Cube */}
+          <HeroCube3D
+            key={focusedSlot.id}
+            cube={focusedCube}
+            tenseLevel={focusedPlaced.tenseLevel}
+            formIndex={focusedPlaced.formIndex}
+            targetTense={level.targetTense}
+            onChangeCubeState={(nextLvl, nextForm) =>
+              onChangeSlotCubeState(focusedSlot.id, nextLvl, nextForm)
+            }
+            externalAnim={extAnim}
+          />
+
+          {/* Right Axis Legend Spacer (mirrors left rail visually & hints ← → when forms > 1) */}
+          {hasVert && (
+            <div className="hidden xs:flex sm:flex w-[68px] flex-col items-center justify-center text-center">
+              {hasHoriz ? (
+                <div className="flex flex-col items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-2 text-[10px] text-slate-300">
+                  <ArrowLeftRight className="h-3.5 w-3.5 text-amber-300" />
+                  <span className="leading-tight font-medium">
+                    {currentForms.length} формы
+                  </span>
+                </div>
+              ) : (
+                <div className="text-[10px] text-slate-500 leading-tight px-1">
+                  1 форма
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Strip: Forms INSIDE the active Time Layer (swipe ← → or tap) */}
+        <div className="flex items-center justify-center gap-1.5">
+          {hasHoriz && (
+            <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-slate-500 mr-0.5" />
+          )}
+          {currentForms.map((face, idx) => {
             const vis = FACE_VISUALS[face.tense];
-            const isActive = idx === activeFaceIdx;
+            const isActive = idx === focusedPlaced.formIndex;
             return (
               <button
                 key={`${face.text}-${idx}`}
                 type="button"
-                onClick={() => spinToFaceIndex(idx)}
-                className={`flex flex-col items-center justify-center rounded-xl border py-1.5 px-1 transition-all active:scale-95 cursor-pointer ${
-                  isActive ? 'scale-[1.03]' : 'opacity-65 hover:opacity-100'
+                onClick={() => triggerHorizontal(idx)}
+                className={`flex flex-1 max-w-[120px] items-center justify-center gap-1.5 rounded-xl border py-1.5 px-2 transition-all active:scale-95 cursor-pointer ${
+                  isActive ? 'scale-[1.02]' : 'opacity-65 hover:opacity-100'
                 }`}
                 style={{
                   borderColor: isActive ? vis.border : 'rgba(148,163,184,0.18)',
                   backgroundColor: isActive ? vis.tagBg : 'rgba(15,23,42,0.55)',
-                  boxShadow: isActive ? `0 0 14px ${vis.puddle}` : 'none',
+                  boxShadow: isActive ? `0 0 12px ${vis.puddle}` : 'none',
                 }}
               >
                 <span
@@ -237,10 +352,6 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                 >
                   {face.text}
                 </span>
-                <span
-                  className="mt-1 h-1.5 w-4 rounded-full"
-                  style={{ backgroundColor: vis.border }}
-                />
               </button>
             );
           })}
@@ -250,7 +361,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   }
 
   // =========================================================
-  // MODE 3: COMPACT CATEGORIZED CUBE BANK (Thumb Zone!)
+  // MODE 3: COMPACT CATEGORIZED CUBE BANK (Always Simple Present!)
   // =========================================================
   const placedCubeIds = new Set(Object.values(placed).map((p) => p.cubeId));
 
@@ -258,7 +369,6 @@ export const BottomDock: React.FC<BottomDockProps> = ({
     level.cubes.some((c) => c.pos === pos)
   );
 
-  // If user tapped a fixed placed cube OR an empty slot on the shelf, highlight its POS
   const highlightedPos: PartOfSpeech | null = focusedSlot ? focusedSlot.pos : null;
   const effectiveFilter: PartOfSpeech | 'all' =
     activeFilterPos !== 'all' ? activeFilterPos : 'all';
@@ -268,19 +378,17 @@ export const BottomDock: React.FC<BottomDockProps> = ({
       ? level.cubes
       : level.cubes.filter((c) => c.pos === effectiveFilter);
 
-  // Order visible cubes by part of speech
   const orderedCubes = [...visibleCubes].sort(
     (a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos)
   );
 
   return (
     <section className="animate-dock-in flex flex-1 min-h-0 flex-col rounded-2xl border border-white/[0.08] bg-[#0B0F1A]/94 p-2.5 sm:p-3.5">
-      {/* If a fixed (1-face) placed cube is focused, show crisp 1-tap remove/swap bar */}
-      {focusedSlot && focusedCube && focusedCube.faces.length === 1 ? (
+      {focusedSlot && focusedCube && !isCubeRotatable(focusedCube) ? (
         <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5">
           <div className="min-w-0 text-xs text-slate-300 truncate">
             <span className="font-semibold text-white">
-              «{focusedCube.faces[0].text}»
+              «{getDefaultFace(focusedCube).text}»
             </span>{' '}
             в слоте «{focusedSlot.shortLabel}» — выбери замену или убери
           </div>
@@ -303,7 +411,6 @@ export const BottomDock: React.FC<BottomDockProps> = ({
           </div>
         </div>
       ) : (
-        /* Horizontal Part-of-Speech Filter Pills */
         <div className="no-scrollbar mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
           <button
             type="button"
@@ -350,15 +457,15 @@ export const BottomDock: React.FC<BottomDockProps> = ({
         </div>
       )}
 
-      {/* Dense Tactile 3D Cube Tiles — All reachable with 1 thumb! */}
+      {/* Dense Tactile 3D Cube Tiles — Every verb rests in simple Present form! */}
       <div className="no-scrollbar flex flex-1 min-h-0 flex-wrap content-start justify-center gap-1.5 sm:gap-2 overflow-y-auto pt-0.5 pb-1">
         {orderedCubes.map((cube) => {
           const isPlaced = placedCubeIds.has(cube.id);
           const isDragging = draggingCubeId === cube.id;
-          const initialFace = cube.faces[cube.initialFaceIndex ?? 0];
-          const vis = FACE_VISUALS[initialFace.tense];
+          const baseFace = getDefaultFace(cube);
+          const vis = FACE_VISUALS[baseFace.tense];
           const posMeta = POS_META[cube.pos];
-          const isRotatable = cube.faces.length > 1;
+          const rotatable = isCubeRotatable(cube);
           const isHighlighted = highlightedPos !== null && highlightedPos === cube.pos;
           const isDimmedByFocus = highlightedPos !== null && highlightedPos !== cube.pos;
 
@@ -372,7 +479,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                 className="flex h-[48px] sm:h-[54px] min-w-[74px] sm:min-w-[84px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/45 px-2 text-slate-600 transition hover:border-slate-600 hover:text-slate-300 cursor-pointer"
               >
                 <span className="font-display text-xs font-semibold line-through">
-                  {initialFace.text}
+                  {baseFace.text}
                 </span>
                 <span className="mt-0.5 text-[8.5px]">на полочке</span>
               </button>
@@ -397,18 +504,15 @@ export const BottomDock: React.FC<BottomDockProps> = ({
               style={{
                 background: vis.surface,
                 border: `1.5px solid ${vis.border}`,
-                // Crisp bottom extruded edge gives every tray cube real 3D physical thickness!
                 boxShadow: `0 4px 0 rgba(4, 7, 15, 0.92), 0 6px 14px rgba(0, 0, 0, 0.5), 0 0 12px ${vis.puddle}`,
               }}
             >
-              {/* Tiny POS Category Dot top-left */}
               <span
                 className="pointer-events-none absolute left-1.5 top-1.5 h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: posMeta.dotColor }}
               />
 
-              {/* Rotatable 4-face symbol top-right */}
-              {isRotatable && (
+              {rotatable && (
                 <ArrowUpDown
                   className="pointer-events-none absolute right-1.5 top-1.5 h-2.5 w-2.5 opacity-80"
                   style={{ color: vis.tagText }}
@@ -419,7 +523,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                 className="font-display text-[15px] font-bold leading-none"
                 style={{ color: vis.text }}
               >
-                {initialFace.text}
+                {baseFace.text}
               </span>
 
               {!hideHints ? (

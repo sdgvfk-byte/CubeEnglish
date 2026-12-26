@@ -1,16 +1,71 @@
-import { TENSE_THEMES } from '../data/levels';
 import {
   CubeDef,
   CubeFace,
   GrammarAnalysis,
   LevelDef,
   PlacedCubeState,
+  Tense,
+  TenseLevel,
 } from '../types';
 
-export function getActiveFace(cube: CubeDef, rotationSteps: number): CubeFace {
-  const len = cube.faces.length;
-  const idx = ((rotationSteps % len) + len) % len;
-  return cube.faces[idx];
+export function tenseLevelToAxis(level: TenseLevel): Tense {
+  if (level === 1) return 'future';
+  if (level === -1) return 'past';
+  return 'present';
+}
+
+export function axisToTenseLevel(tense: Tense): TenseLevel {
+  if (tense === 'future') return 1;
+  if (tense === 'past') return -1;
+  return 0;
+}
+
+export function getFormsAtLevel(cube: CubeDef, level: TenseLevel): CubeFace[] {
+  const axis = tenseLevelToAxis(level);
+  return cube.matrix[axis] ?? [];
+}
+
+export function hasVerticalAxis(cube: CubeDef): boolean {
+  return Boolean(cube.matrix.past?.length || cube.matrix.future?.length);
+}
+
+export function isCubeRotatable(cube: CubeDef): boolean {
+  return hasVerticalAxis(cube) || cube.matrix.present.length > 1;
+}
+
+export function getDefaultFace(cube: CubeDef): CubeFace {
+  return cube.matrix.present[0];
+}
+
+export function getActiveFace(
+  cube: CubeDef,
+  state: Pick<PlacedCubeState, 'tenseLevel' | 'formIndex'>
+): CubeFace {
+  const forms = getFormsAtLevel(cube, state.tenseLevel);
+  if (forms.length === 0) return cube.matrix.present[0];
+  const clamped = Math.max(0, Math.min(forms.length - 1, state.formIndex));
+  return forms[clamped];
+}
+
+export function canStepVertical(
+  cube: CubeDef,
+  currentLevel: TenseLevel,
+  delta: -1 | 1
+): boolean {
+  const next = (currentLevel + delta) as number;
+  if (next < -1 || next > 1) return false;
+  return getFormsAtLevel(cube, next as TenseLevel).length > 0;
+}
+
+export function canStepHorizontal(
+  cube: CubeDef,
+  currentLevel: TenseLevel,
+  formIndex: number,
+  delta: -1 | 1
+): boolean {
+  const forms = getFormsAtLevel(cube, currentLevel);
+  const next = formIndex + delta;
+  return next >= 0 && next < forms.length;
 }
 
 export function analyzeShelf(
@@ -18,7 +73,7 @@ export function analyzeShelf(
   placed: Record<string, PlacedCubeState>
 ): GrammarAnalysis {
   const cubeMap = new Map(level.cubes.map((c) => [c.id, c]));
-  const targetTheme = TENSE_THEMES[level.targetTense];
+  const targetLevel = axisToTenseLevel(level.targetTense);
 
   const slotFeedback: GrammarAnalysis['slotFeedback'] = {};
   let filledCount = 0;
@@ -27,33 +82,29 @@ export function analyzeShelf(
 
   const words: string[] = [];
 
-  // Locate auxiliary and main verb slots for cross-slot grammar rules (like did + heard!)
   const auxSlot = level.slots.find((s) => s.pos === 'aux');
   const verbSlot = level.slots.find((s) => s.pos === 'verb');
   const tenseSlot = level.slots.find((s) => s.tenseCarrier);
 
   const auxPlaced = auxSlot ? placed[auxSlot.id] : undefined;
   const auxCube = auxPlaced ? cubeMap.get(auxPlaced.cubeId) : undefined;
-  const auxFace =
-    auxCube && auxPlaced ? getActiveFace(auxCube, auxPlaced.rotationSteps) : undefined;
+  const auxFace = auxCube && auxPlaced ? getActiveFace(auxCube, auxPlaced) : undefined;
 
   const verbPlaced = verbSlot ? placed[verbSlot.id] : undefined;
   const verbCube = verbPlaced ? cubeMap.get(verbPlaced.cubeId) : undefined;
-  const verbFace =
-    verbCube && verbPlaced ? getActiveFace(verbCube, verbPlaced.rotationSteps) : undefined;
+  const verbFace = verbCube && verbPlaced ? getActiveFace(verbCube, verbPlaced) : undefined;
 
   if (tenseSlot && placed[tenseSlot.id]) {
     const p = placed[tenseSlot.id];
     const c = cubeMap.get(p.cubeId);
     if (c) {
-      const f = getActiveFace(c, p.rotationSteps);
+      const f = getActiveFace(c, p);
       if (f.tense === level.targetTense) {
         tenseMatched = true;
       }
     }
   }
 
-  // Evaluate each slot individually
   for (const slot of level.slots) {
     const p = placed[slot.id];
     if (!p) {
@@ -72,7 +123,7 @@ export function analyzeShelf(
       continue;
     }
 
-    const face = getActiveFace(cube, p.rotationSteps);
+    const face = getActiveFace(cube, p);
     words.push(face.text);
 
     const rightCube = p.cubeId === slot.expectedCubeId;
@@ -89,7 +140,7 @@ export function analyzeShelf(
     }
   }
 
-  // Check special "Double Tense" rule (e.g., did + heard, will + visited, do + likes)
+  // Detect Double-Tense trap (e.g., did + heard, will + visited, does + likes)
   let doubleTenseHint: GrammarAnalysis['hint'] = null;
   if (
     auxSlot &&
@@ -102,21 +153,28 @@ export function analyzeShelf(
     verbFace &&
     auxPlaced.cubeId === auxSlot.expectedCubeId &&
     auxFace.tense === level.targetTense &&
-    verbSlot.expectedFaceText === verbCube.faces[0]?.text &&
+    verbSlot.expectedFaceText === verbCube.matrix.present[0]?.text &&
     verbFace.tense !== 'base'
   ) {
     slotFeedback[verbSlot.id] = { status: 'double-tense' };
     const colorWord =
       level.targetTense === 'past'
-        ? 'синий свет прошедшего времени'
+        ? 'синий цвет прошедшего времени'
         : level.targetTense === 'future'
-          ? 'красный свет будущего времени'
-          : 'жёлтый свет настоящего времени';
+          ? 'красный цвет будущего времени'
+          : 'жёлтый цвет настоящего времени';
+
+    const returnDir =
+      verbPlaced.tenseLevel === -1
+        ? 'прокрути вверх ↑'
+        : verbPlaced.tenseLevel === 1
+          ? 'прокрути вниз ↓'
+          : 'прокрути влево ←';
 
     doubleTenseHint = {
       kind: 'double-tense',
-      title: `Время уже взял «${auxFace.text}»!`,
-      message: `Вспомогательный глагол «${auxFace.text}» уже забрал ${colorWord} на себя — покрути «${verbFace.text}» обратно в базовую форму «${verbCube.faces[0].text}».`,
+      title: `Время уже взял «${auxFace.text}»`,
+      message: `Помощник забрал ${colorWord} — ${returnDir} «${verbFace.text}» обратно в базу «${verbCube.matrix.present[0].text}».`,
       linkedSlots: [auxSlot.id, verbSlot.id],
       highlightSlotId: verbSlot.id,
     };
@@ -125,7 +183,6 @@ export function analyzeShelf(
   const englishPreview =
     words.join(' ') + (filledCount === level.slots.length ? level.punctuation : '');
 
-  // Priority-ordered pedagogical hint
   let hint: GrammarAnalysis['hint'] = null;
 
   if (allCorrect) {
@@ -139,83 +196,95 @@ export function analyzeShelf(
   } else if (tenseSlot && placed[tenseSlot.id]) {
     const p = placed[tenseSlot.id];
     const c = cubeMap.get(p.cubeId);
-    const f = c ? getActiveFace(c, p.rotationSteps) : undefined;
+    const f = c ? getActiveFace(c, p) : undefined;
 
-    if (c && f && p.cubeId === tenseSlot.expectedCubeId) {
-      if (f.tense !== level.targetTense) {
+    if (c && f && p.cubeId === tenseSlot.expectedCubeId && f.text !== tenseSlot.expectedFaceText) {
+      if (p.tenseLevel !== targetLevel) {
+        const dirText =
+          targetLevel < p.tenseLevel
+            ? 'вниз ↓ (в прошедшее 🔵)'
+            : targetLevel > p.tenseLevel
+              ? 'вверх ↑ (в будущее 🔴)'
+              : 'в центр (в настоящее 🟡)';
         hint = {
           kind: 'spin-tense',
-          title: `Покрути кубик «${f.text}» вверх или вниз`,
-          message: `Фраза сверху светится цветом «${targetTheme.shortRu}». Вращай кубик вертикально, пока он не засветится тем же цветом!`,
+          title: `Прокрути «${f.text}» ${targetLevel < p.tenseLevel ? 'вниз ↓' : 'вверх ↑'}`,
+          message: `Тяни кубик ${dirText}, пока его цвет не совпадёт с фразой сверху.`,
           highlightSlotId: tenseSlot.id,
         };
-      } else if (f.text !== tenseSlot.expectedFaceText) {
+      } else {
+        // Right time layer! Need horizontal spin left/right for exact form!
         hint = {
           kind: 'agreement',
-          title: `Цвет верный, уточни форму «${f.text}»`,
-          message: `Время совпало, но для этого подлежащего нужна грань «${tenseSlot.expectedFaceText}» — проверни кубик ещё на одну грань.`,
+          title: `Время верное — покрути «${f.text}» влево-вправо ← →`,
+          message: `Внутри этого времени выбери форму «${tenseSlot.expectedFaceText}».`,
           highlightSlotId: tenseSlot.id,
         };
       }
     }
   }
 
-  // If no tense-carrier hint, check other placed cubes that need spinning or word swap
+  // Check other placed cubes needing spin
   if (!hint && !allCorrect) {
-    // Check if any placed cube just needs spinning (e.g., 'that' -> 'this' or 'saw' -> 'see')
     for (const slot of level.slots) {
       const p = placed[slot.id];
-      if (!p) continue;
-      if (p.cubeId === slot.expectedCubeId) {
-        const cube = cubeMap.get(p.cubeId);
-        const face = cube ? getActiveFace(cube, p.rotationSteps) : undefined;
-        if (cube && face && face.text !== slot.expectedFaceText) {
-          hint = {
-            kind: 'spin-tense',
-            title: `Покрути кубик «${face.text}»`,
-            message: `Кубик на правильной полочке — свайпни его вверх или вниз, чтобы выбрать грань «${slot.expectedFaceText}».`,
-            highlightSlotId: slot.id,
-          };
-          break;
-        }
+      if (!p || p.cubeId !== slot.expectedCubeId) continue;
+      const cube = cubeMap.get(p.cubeId);
+      if (!cube) continue;
+      const face = getActiveFace(cube, p);
+      if (face.text !== slot.expectedFaceText) {
+        const inPresent = cube.matrix.present.some((x) => x.text === slot.expectedFaceText);
+        const needHoriz = p.tenseLevel === 0 && inPresent;
+        hint = {
+          kind: 'spin-tense',
+          title: `Покрути «${face.text}» ${needHoriz ? 'влево-вправо ← →' : 'вверх-вниз ↑ ↓'}`,
+          message: `Выбери грань «${slot.expectedFaceText}» на этом кубике.`,
+          highlightSlotId: slot.id,
+        };
+        break;
       }
     }
   }
 
+  // Check wrong-word in valid POS slot
   if (!hint && !allCorrect) {
-    // Check wrong-word in a valid POS slot
     for (const slot of level.slots) {
       const p = placed[slot.id];
-      if (!p) continue;
-      if (p.cubeId !== slot.expectedCubeId) {
-        const wrongCube = cubeMap.get(p.cubeId);
-        const rightCube = cubeMap.get(slot.expectedCubeId);
-        if (wrongCube && rightCube) {
-          const face = getActiveFace(wrongCube, p.rotationSteps);
-          hint = {
-            kind: 'wrong-word',
-            title: `По части речи подходит, но смысл другой`,
-            message: `«${face.text}» переводится как «${wrongCube.ruHint}». Для этой фразы сюда нужен кубик со смыслом «${rightCube.ruHint}».`,
-            highlightSlotId: slot.id,
-          };
-          break;
-        }
+      if (!p || p.cubeId === slot.expectedCubeId) continue;
+      const wrongCube = cubeMap.get(p.cubeId);
+      const rightCube = cubeMap.get(slot.expectedCubeId);
+      if (wrongCube && rightCube) {
+        const face = getActiveFace(wrongCube, p);
+        hint = {
+          kind: 'wrong-word',
+          title: `Другой смысл`,
+          message: `«${face.text}» — это «${wrongCube.ruHint}». Сюда нужен кубик «${rightCube.ruHint}».`,
+          highlightSlotId: slot.id,
+        };
+        break;
       }
     }
   }
 
-  // Positive reinforcement right when tense locks in during building!
-  if (!hint && !allCorrect && tenseMatched && auxSlot && verbSlot && placed[auxSlot.id] && placed[verbSlot.id]) {
-    const auxF = auxFace?.text;
-    const verbF = verbFace?.text;
-    if (auxF && verbF && verbFace?.tense === 'base') {
-      hint = {
-        kind: 'tense-locked',
-        title: `Отлично! «${auxF}» держит время, «${verbF}» в базе`,
-        message: 'Продолжай заполнять оставшиеся полочки по порядку слов.',
-        linkedSlots: [auxSlot.id, verbSlot.id],
-      };
-    }
+  // Positive reinforcement when auxiliary + base verb lock in harmony
+  if (
+    !hint &&
+    !allCorrect &&
+    tenseMatched &&
+    auxSlot &&
+    verbSlot &&
+    placed[auxSlot.id] &&
+    placed[verbSlot.id] &&
+    auxFace &&
+    verbFace &&
+    verbFace.tense === 'base'
+  ) {
+    hint = {
+      kind: 'tense-locked',
+      title: `«${auxFace.text}» держит время, «${verbFace.text}» в базе`,
+      message: 'Заполни оставшиеся полочки по порядку слов.',
+      linkedSlots: [auxSlot.id, verbSlot.id],
+    };
   }
 
   return {

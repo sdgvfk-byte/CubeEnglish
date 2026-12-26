@@ -2,6 +2,9 @@ export type Tense = 'past' | 'present' | 'future';
 
 export type FaceTense = Tense | 'base' | 'continuous' | 'neutral';
 
+/** Vertical time axis on a 3D cube: -1 = Past (down), 0 = Present/Base (center), +1 = Future (up) */
+export type TenseLevel = -1 | 0 | 1;
+
 export type PartOfSpeech =
   | 'wh'
   | 'aux'
@@ -19,12 +22,22 @@ export interface CubeFace {
   hint?: string;
 }
 
+/**
+ * 2-Axis spatial matrix for a 3D cube:
+ * - Vertical (Up/Down): switches time layer (future +1 / present 0 / past -1), strictly bounded.
+ * - Horizontal (Left/Right): switches forms inside the active time layer.
+ */
+export interface CubeMatrix {
+  future?: CubeFace[];
+  present: CubeFace[];
+  past?: CubeFace[];
+}
+
 export interface CubeDef {
   id: string;
   pos: PartOfSpeech;
   ruHint: string;
-  faces: CubeFace[];
-  initialFaceIndex?: number;
+  matrix: CubeMatrix;
 }
 
 export interface SlotDef {
@@ -53,8 +66,8 @@ export interface LevelDef {
 
 export interface PlacedCubeState {
   cubeId: string;
-  /** Unbounded step count so vertical cube rotation never jumps across 360->0 */
-  rotationSteps: number;
+  tenseLevel: TenseLevel;
+  formIndex: number;
 }
 
 export type GrammarHintKind =
