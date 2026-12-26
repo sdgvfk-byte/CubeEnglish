@@ -11,9 +11,10 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { BottomDock } from './components/BottomDock';
-import { GuideModal } from './components/GuideModal';
 import { PhraseCard } from './components/PhraseCard';
 import { SentenceShelf } from './components/SentenceShelf';
+import { TenseMatrixModal } from './components/TenseMatrixModal';
+import { WordOrderModal } from './components/WordOrderModal';
 import { FACE_VISUALS, LEVELS, POS_META, TENSE_THEMES } from './data/levels';
 import {
   analyzeShelf,
@@ -67,7 +68,8 @@ export function App() {
   const [rejectReason, setRejectReason] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(true);
   const [hideHints, setHideHints] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(false);
+  const [wordOrderOpen, setWordOrderOpen] = useState(false);
+  const [tenseMatrixOpen, setTenseMatrixOpen] = useState(false);
   const [compact, setCompact] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 640 : true
   );
@@ -451,11 +453,6 @@ export function App() {
   const ghostFace = drag?.isDragging ? getDefaultFace(drag.cube) : null;
   const ghostVisual = ghostFace ? FACE_VISUALS[ghostFace.tense] : null;
 
-  const focusedEmptySlot =
-    focusedSlotId && !placed[focusedSlotId]
-      ? level.slots.find((s) => s.id === focusedSlotId) ?? null
-      : null;
-
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-[#07090F] text-slate-100">
       <div
@@ -483,7 +480,7 @@ export function App() {
 
           <nav
             aria-label="Выбор фразы"
-            className="no-scrollbar flex items-center gap-1 overflow-x-auto"
+            className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-0.5"
           >
             {LEVELS.map((lv, idx) => {
               const lvTheme = TENSE_THEMES[lv.targetTense];
@@ -547,8 +544,9 @@ export function App() {
 
             <button
               type="button"
-              onClick={() => setGuideOpen(true)}
-              aria-label="Как работает метод"
+              onClick={() => setWordOrderOpen(true)}
+              aria-label="Почему такой порядок слов?"
+              title="Почему такой порядок слов?"
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/8 bg-white/[0.04] text-slate-300 transition hover:bg-white/10 active:scale-90 cursor-pointer"
             >
               <HelpCircle className="h-3.5 w-3.5" />
@@ -556,12 +554,13 @@ export function App() {
           </div>
         </header>
 
-        {/* 2. GLOWING RUSSIAN PHRASE CARD */}
+        {/* 2. GLOWING RUSSIAN PHRASE CARD (Tap Tense Pill -> 3x4 Tense Matrix!) */}
         <PhraseCard
           level={level}
           analysis={analysis}
           hideHints={hideHints}
           onToggleHideHints={() => setHideHints((h) => !h)}
+          onOpenTenseMatrix={() => setTenseMatrixOpen(true)}
         />
 
         {/* 3. MAGNETIC 3D SENTENCE SHELF */}
@@ -579,51 +578,41 @@ export function App() {
           compact={compact}
         />
 
-        {/* 4. SLIM LIVE STATUS / GRAMMAR INSIGHT BAR */}
-        <div className="shrink-0">
-          {rejectReason ? (
-            <div className="flex items-center gap-2 rounded-xl border border-rose-500/45 bg-rose-950/60 px-3 py-1.5 text-[11.5px] leading-snug text-rose-100 animate-snap-pop">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
-              <span className="truncate">{rejectReason}</span>
-            </div>
-          ) : analysis.hint && analysis.hint.kind !== 'solved' ? (
-            <div
-              className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-[11.5px] leading-snug transition-colors ${
-                analysis.hint.kind === 'double-tense'
-                  ? 'border-amber-400/55 bg-amber-950/50 text-amber-100'
-                  : analysis.hint.kind === 'tense-locked'
-                    ? 'border-sky-400/40 bg-sky-950/45 text-sky-100'
-                    : analysis.hint.kind === 'wrong-word'
-                      ? 'border-rose-400/40 bg-rose-950/40 text-rose-100'
-                      : 'border-indigo-400/35 bg-indigo-950/40 text-indigo-100'
-              }`}
-            >
-              {analysis.hint.kind === 'double-tense' ? (
-                <Link2 className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-              ) : analysis.hint.kind === 'tense-locked' ? (
-                <Sparkles className="h-3.5 w-3.5 shrink-0 text-sky-300" />
-              ) : (
-                <RotateCw className="h-3.5 w-3.5 shrink-0 text-indigo-300" />
-              )}
-              <span className="line-clamp-2">
-                <strong className="font-semibold">{analysis.hint.title}:</strong>{' '}
-                {analysis.hint.message}
-              </span>
-            </div>
-          ) : !analysis.isSolved ? (
-            <div className="flex items-center justify-center rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-1.5 text-[11px] text-slate-400">
-              {focusedEmptySlot ? (
-                <span>
-                  Выбери слово в столбике <strong className="text-slate-200">«{focusedEmptySlot.label}»</strong>
+        {/* 4. ACTIVE ALERT / GRAMMAR FEEDBACK ONLY (0px height when idle!) */}
+        {(rejectReason || (analysis.hint && analysis.hint.kind !== 'solved')) && (
+          <div className="shrink-0">
+            {rejectReason ? (
+              <div className="flex items-center gap-2 rounded-xl border border-rose-500/45 bg-rose-950/60 px-3 py-1.5 text-[11.5px] leading-snug text-rose-100 animate-snap-pop">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+                <span className="truncate">{rejectReason}</span>
+              </div>
+            ) : analysis.hint && analysis.hint.kind !== 'solved' ? (
+              <div
+                className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-[11.5px] leading-snug transition-colors ${
+                  analysis.hint.kind === 'double-tense'
+                    ? 'border-amber-400/55 bg-amber-950/50 text-amber-100'
+                    : analysis.hint.kind === 'tense-locked'
+                      ? 'border-sky-400/40 bg-sky-950/45 text-sky-100'
+                      : analysis.hint.kind === 'wrong-word'
+                        ? 'border-rose-400/40 bg-rose-950/40 text-rose-100'
+                        : 'border-indigo-400/35 bg-indigo-950/40 text-indigo-100'
+                }`}
+              >
+                {analysis.hint.kind === 'double-tense' ? (
+                  <Link2 className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                ) : analysis.hint.kind === 'tense-locked' ? (
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 text-sky-300" />
+                ) : (
+                  <RotateCw className="h-3.5 w-3.5 shrink-0 text-indigo-300" />
+                )}
+                <span className="line-clamp-2">
+                  <strong className="font-semibold">{analysis.hint.title}:</strong>{' '}
+                  {analysis.hint.message}
                 </span>
-              ) : analysis.filledCount === 0 ? (
-                <span>Листай столбики · тап — поставить · зажми — перетащить</span>
-              ) : (
-                <span>Тап по кубику на полочке — 3D-вращение (↑↓ время · ←→ формы)</span>
-              )}
-            </div>
-          ) : null}
-        </div>
+              </div>
+            ) : null}
+          </div>
+        )}
 
         {/* 5. SMART THUMB-ZONE BOTTOM DOCK (Vertical POS Columns / Hero 3D Cube / Victory) */}
         <BottomDock
@@ -673,7 +662,19 @@ export function App() {
         </div>
       )}
 
-      <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <WordOrderModal
+        open={wordOrderOpen}
+        level={level}
+        onClose={() => setWordOrderOpen(false)}
+        onOpenTenseMatrix={() => setTenseMatrixOpen(true)}
+      />
+
+      <TenseMatrixModal
+        open={tenseMatrixOpen}
+        currentLevel={level}
+        onClose={() => setTenseMatrixOpen(false)}
+        onSelectLevelIndex={switchLevel}
+      />
     </div>
   );
 }

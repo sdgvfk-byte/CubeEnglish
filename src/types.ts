@@ -50,11 +50,29 @@ export interface SlotDef {
   tenseCarrier?: boolean;
 }
 
+export interface WordOrderPoint {
+  step: string;
+  rule: string;
+}
+
 export interface LevelDef {
   id: string;
   number: number;
   ruPhrase: string;
   targetTense: Tense;
+  tenseId:
+    | 'past_simple'
+    | 'past_continuous'
+    | 'past_perfect'
+    | 'past_perfect_continuous'
+    | 'present_simple'
+    | 'present_continuous'
+    | 'present_perfect'
+    | 'present_perfect_continuous'
+    | 'future_simple'
+    | 'future_continuous'
+    | 'future_perfect'
+    | 'future_perfect_continuous';
   tenseNameEn: string;
   tenseNameRu: string;
   sentenceType: 'question' | 'statement';
@@ -62,6 +80,8 @@ export interface LevelDef {
   slots: SlotDef[];
   cubes: CubeDef[];
   explanation: string;
+  wordOrderFormula: string;
+  wordOrderLogic: WordOrderPoint[];
 }
 
 export interface PlacedCubeState {

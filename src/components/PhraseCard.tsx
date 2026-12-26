@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { TENSE_THEMES } from '../data/levels';
 import { GrammarAnalysis, LevelDef } from '../types';
 
@@ -8,6 +8,7 @@ interface PhraseCardProps {
   analysis: GrammarAnalysis;
   hideHints: boolean;
   onToggleHideHints: () => void;
+  onOpenTenseMatrix: () => void;
 }
 
 export const PhraseCard: React.FC<PhraseCardProps> = ({
@@ -15,6 +16,7 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
   analysis,
   hideHints,
   onToggleHideHints,
+  onOpenTenseMatrix,
 }) => {
   const theme = TENSE_THEMES[level.targetTense];
 
@@ -38,38 +40,47 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
         }}
       />
 
-      {/* Compact Meta Strip */}
+      {/* Compact Single-Line Meta Strip */}
       <div className="mb-1.5 flex items-center justify-between gap-2">
+        {/* Clickable Tense Selector Pill -> Opens 3x4 Interactive Tense Matrix */}
         <button
           type="button"
-          onClick={onToggleHideHints}
-          title="Нажми, чтобы скрыть или показать подсказки"
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide transition active:scale-95 cursor-pointer ${theme.badgeBgClass}`}
+          onClick={onOpenTenseMatrix}
+          title="Открыть таблицу времён и объяснения"
+          className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide transition hover:brightness-115 active:scale-95 cursor-pointer ${theme.badgeBgClass}`}
         >
           <span
-            className="h-2 w-2 rounded-full"
+            className="h-2 w-2 shrink-0 rounded-full"
             style={{
               backgroundColor: theme.colorHex,
               boxShadow: `0 0 8px ${theme.colorHex}`,
             }}
           />
-          <span>
-            {hideHints ? theme.shortRu : `${level.tenseNameRu} · ${level.tenseNameEn}`}
+          <span className="truncate">
+            {hideHints ? theme.shortRu : `${theme.shortRu} · ${level.tenseNameEn}`}
           </span>
-          {hideHints ? (
-            <Eye className="h-3 w-3 opacity-70" />
-          ) : (
-            <EyeOff className="h-3 w-3 opacity-60" />
-          )}
+          <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-80" />
         </button>
 
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+        {/* Right Controls: Match Badge + Eye Toggle + Counter */}
+        <div className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold">
           {analysis.tenseMatched && !analysis.isSolved && (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 px-2 py-0.5 text-[10px] text-emerald-300 animate-snap-pop">
               <CheckCircle2 className="h-3 w-3" />
               Цвет
             </span>
           )}
+
+          <button
+            type="button"
+            onClick={onToggleHideHints}
+            aria-label={hideHints ? 'Показать переводы слов' : 'Скрыть переводы слов'}
+            title={hideHints ? 'Показать переводы слов' : 'Скрыть переводы слов'}
+            className="flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-slate-400 transition hover:bg-white/12 hover:text-white active:scale-90 cursor-pointer"
+          >
+            {hideHints ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+          </button>
+
           <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] text-slate-400">
             {analysis.filledCount}/{analysis.totalSlots}
           </span>
