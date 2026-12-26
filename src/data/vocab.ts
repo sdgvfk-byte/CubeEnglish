@@ -94,6 +94,8 @@ export const AUX_CUBES: CubeDef[] = [
         { text: 'are', tense: 'present', tag: 'Present', hint: 'Настоящее · you/we/they' },
         { text: 'is', tense: 'present', tag: 'Present 3л.', hint: 'Настоящее · he/she/it' },
         { text: 'am', tense: 'present', tag: 'Present · I', hint: 'Настоящее · I' },
+        { text: 'be', tense: 'base', tag: 'Base · be', hint: 'Базовая форма (после will)' },
+        { text: 'been', tense: 'base', tag: 'V3 · been', hint: 'Причастие (после have/had)' },
         { text: "isn't", tense: 'present', tag: 'Present −', hint: 'Отрицание · he/she/it' },
         { text: "aren't", tense: 'present', tag: 'Present −', hint: 'Отрицание · you/we/they' },
       ],
@@ -294,6 +296,7 @@ export const ADVERB_CUBES: CubeDef[] = [
   makeFixed('adv_later', 'adverb', 'later', 'позже', 'future', 'Future'),
   makeFixed('adv_now', 'adverb', 'now', 'сейчас', 'present', 'Present'),
   makeFixed('adv_here', 'adverb', 'here', 'здесь'),
+  makeFixed('adv_long', 'adverb', 'long', 'долго'),
 ];
 
 /** Deterministic seeded order per level so target words are naturally mixed in each column */

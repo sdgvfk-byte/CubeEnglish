@@ -17,6 +17,8 @@ interface TenseMatrixModalProps {
   onSelectLevelIndex: (levelIndex: number) => void;
 }
 
+type SentenceFilter = 'all' | 'statement' | 'question';
+
 export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
   open,
   currentLevel,
@@ -25,10 +27,12 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
   onSelectLevelIndex,
 }) => {
   const [selectedId, setSelectedId] = useState<TenseId>(currentLevel.tenseId);
+  const [formFilter, setFormFilter] = useState<SentenceFilter>('all');
 
   useEffect(() => {
     if (open) {
       setSelectedId(currentLevel.tenseId);
+      setFormFilter('all');
     }
   }, [open, currentLevel.tenseId]);
 
@@ -37,10 +41,14 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
   const detail = TENSE_MATRIX[selectedId];
   const detailTheme = TENSE_THEMES[detail.tense];
 
-  // Find all playable practice levels matching this tense cell
-  const matchingLevels = LEVELS.map((lv, idx) => ({ lv, idx })).filter(
+  const allMatchingLevels = LEVELS.map((lv, idx) => ({ lv, idx })).filter(
     ({ lv }) => lv.tenseId === selectedId
   );
+
+  const filteredLevels =
+    formFilter === 'all'
+      ? allMatchingLevels
+      : allMatchingLevels.filter(({ lv }) => lv.sentenceType === formFilter);
 
   return (
     <div
@@ -75,7 +83,6 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
         <div className="no-scrollbar flex-1 overflow-y-auto px-3.5 py-3 space-y-3">
           {/* 3x4 INTERACTIVE TENSE MATRIX TABLE */}
           <div className="rounded-2xl border border-white/10 bg-[#080B14] p-2.5">
-            {/* Aspect Column Headers */}
             <div className="mb-1.5 grid grid-cols-[44px_repeat(4,minmax(0,1fr))] gap-1 text-center">
               <div />
               {ASPECT_COLUMNS.map((col) => (
@@ -90,7 +97,6 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
               ))}
             </div>
 
-            {/* 3 Vertical Time Rows: TOP = Future (Red), MIDDLE = Present (Yellow), BOTTOM = Past (Blue) */}
             <div className="space-y-1.5">
               {TENSE_ROWS.map((row) => {
                 const rowTheme = TENSE_THEMES[row.id];
@@ -99,7 +105,6 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
                     key={row.id}
                     className="grid grid-cols-[44px_repeat(4,minmax(0,1fr))] items-stretch gap-1"
                   >
-                    {/* Row Time Axis Label */}
                     <div className="flex flex-col items-center justify-center rounded-xl bg-white/[0.03] px-1 py-1 text-center">
                       <span
                         className="h-2 w-2 rounded-full"
@@ -113,7 +118,6 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
                       </span>
                     </div>
 
-                    {/* 4 Horizontal Aspect Cells */}
                     {ASPECT_COLUMNS.map((col) => {
                       const cellId: TenseId = `${row.id}_${col.id}`;
                       const isSelected = selectedId === cellId;
@@ -129,7 +133,10 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
                         <button
                           key={cellId}
                           type="button"
-                          onClick={() => setSelectedId(cellId)}
+                          onClick={() => {
+                            setSelectedId(cellId);
+                            setFormFilter('all');
+                          }}
                           className={`relative flex flex-col items-center justify-center rounded-xl border px-1 py-2 text-center transition-all active:scale-95 cursor-pointer ${
                             isSelected ? 'scale-[1.03]' : 'hover:brightness-125'
                           }`}
@@ -166,9 +173,7 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
                                   : '#64748B',
                             }}
                           >
-                            {allCellDone
-                              ? '✓ '
-                              : ''}
+                            {allCellDone ? '✓ ' : ''}
                             {cellDoneCount}/{cellLevels.length}
                           </span>
                         </button>
@@ -188,7 +193,7 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
               background: `radial-gradient(120% 100% at 50% 0%, ${detailTheme.softBg} 0%, rgba(15, 21, 36, 0.96) 75%)`,
             }}
           >
-            {/* Title + Badge */}
+            {/* Title + Active Badge */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="flex items-center gap-2">
@@ -211,7 +216,7 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
               {currentLevel.tenseId === selectedId && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
                   <CheckCircle2 className="h-3 w-3" />
-                  Текущая фраза
+                  Текущее время
                 </span>
               )}
             </div>
@@ -221,7 +226,59 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
               {detail.essence}
             </p>
 
-            {/* When Used */}
+            {/* STATEMENT vs QUESTION SIDE-BY-SIDE COMPARISON */}
+            <div className="mt-3 rounded-xl border border-white/12 bg-black/35 p-3 space-y-2.5">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Повествовательное vs Вопросительное
+              </div>
+
+              {/* Statement Row */}
+              <div className="rounded-lg border border-emerald-400/25 bg-emerald-500/[0.06] px-2.5 py-2">
+                <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-emerald-300">
+                  <span>. Повествовательное</span>
+                  <span className="font-normal text-slate-400">{detail.formulas.positive}</span>
+                </div>
+                <div className="mt-1 font-display text-xs sm:text-sm font-bold text-white">
+                  {detail.comparison.statementEn}
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  {detail.comparison.statementRu}
+                </div>
+              </div>
+
+              {/* Question Row */}
+              <div className="rounded-lg border border-sky-400/30 bg-sky-500/[0.07] px-2.5 py-2">
+                <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-sky-300">
+                  <span>? Вопросительное</span>
+                  <span className="font-normal text-slate-400">{detail.formulas.question}</span>
+                </div>
+                <div className="mt-1 font-display text-xs sm:text-sm font-bold text-white">
+                  {detail.comparison.questionEn}
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  {detail.comparison.questionRu}
+                </div>
+              </div>
+
+              {/* Compact Negative Row */}
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 rounded-lg border border-rose-400/20 bg-rose-500/[0.05] px-2.5 py-1.5 text-[11px]">
+                <span className="font-bold text-rose-300">− Отрицание:</span>
+                <span className="font-display font-semibold text-slate-100">
+                  {detail.comparison.negativeEn}
+                </span>
+              </div>
+
+              {/* Key Structural Difference Callout */}
+              <div className="flex items-start gap-2 rounded-lg border border-amber-400/30 bg-amber-400/[0.08] px-2.5 py-2 text-[11.5px] leading-snug text-amber-100">
+                <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
+                <div>
+                  <span className="font-bold text-amber-200">Главное отличие: </span>
+                  {detail.comparison.keyDifference}
+                </div>
+              </div>
+            </div>
+
+            {/* When Used + Markers */}
             <div className="mt-3">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 Когда используется
@@ -236,8 +293,7 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
               </ul>
             </div>
 
-            {/* Markers */}
-            <div className="mt-3 flex flex-wrap items-center gap-1">
+            <div className="mt-2.5 flex flex-wrap items-center gap-1">
               <span className="mr-1 text-[10px] font-semibold text-slate-400">
                 Маркеры:
               </span>
@@ -251,47 +307,53 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
               ))}
             </div>
 
-            {/* Word Order Formulas */}
-            <div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-2.5 space-y-1 text-[11px]">
-              <div className="flex gap-2">
-                <span className="w-3 font-bold text-emerald-400">+</span>
-                <span className="text-slate-200">{detail.formulas.positive}</span>
-              </div>
-              <div className="flex gap-2">
-                <span className="w-3 font-bold text-sky-400">?</span>
-                <span className="text-slate-200">{detail.formulas.question}</span>
-              </div>
-              <div className="flex gap-2">
-                <span className="w-3 font-bold text-rose-400">−</span>
-                <span className="text-slate-200">{detail.formulas.negative}</span>
-              </div>
+            {/* Cube Tip */}
+            <div className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-white/8 bg-white/[0.03] px-2.5 py-2 text-[11px] text-slate-300">
+              <Sparkles
+                className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                style={{ color: detailTheme.colorHex }}
+              />
+              <span>{detail.cubeTip}</span>
             </div>
 
-            {/* Live Example + Cube Tip */}
-            <div className="mt-3 rounded-xl border border-white/8 bg-white/[0.03] p-2.5">
-              <div className="font-display text-xs sm:text-sm font-bold text-white">
-                {detail.exampleEn}
-              </div>
-              <div className="text-[11px] text-slate-400">{detail.exampleRu}</div>
-              <div className="mt-1.5 flex items-start gap-1.5 border-t border-white/8 pt-1.5 text-[11px] text-slate-300">
-                <Sparkles
-                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
-                  style={{ color: detailTheme.colorHex }}
-                />
-                <span>{detail.cubeTip}</span>
-              </div>
-            </div>
+            {/* PRACTICE PHRASES WITH STATEMENT / QUESTION SWITCHER */}
+            {allMatchingLevels.length > 0 && (
+              <div className="mt-3.5 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Тренировать на кубиках
+                  </div>
 
-            {/* Jump directly to any of the 3 practice phrases for this tense! */}
-            {matchingLevels.length > 0 && (
-              <div className="mt-3 space-y-1.5">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Примеры для тренировки ({matchingLevels.length})
+                  {/* Statement / Question Filter Switcher */}
+                  <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-black/30 p-0.5 text-[10px] font-bold">
+                    {(
+                      [
+                        { id: 'all', label: 'Все' },
+                        { id: 'statement', label: '. Повеств.' },
+                        { id: 'question', label: '? Вопрос' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setFormFilter(opt.id)}
+                        className={`rounded-md px-2 py-0.5 transition cursor-pointer ${
+                          formFilter === opt.id
+                            ? 'bg-white/18 text-white'
+                            : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
+
                 <div className="flex flex-col gap-1.5">
-                  {matchingLevels.map(({ lv, idx }, localNum) => {
+                  {filteredLevels.map(({ lv, idx }) => {
                     const isHere = lv.id === currentLevel.id;
                     const isDone = completedIds.includes(lv.id);
+                    const isQuestion = lv.sentenceType === 'question';
                     return (
                       <button
                         key={lv.id}
@@ -315,13 +377,20 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
                               }
                         }
                       >
-                        <span className="flex items-center gap-1.5 min-w-0 truncate">
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded text-[10px] font-extrabold ${
+                              isQuestion
+                                ? 'bg-sky-500/25 text-sky-300'
+                                : 'bg-emerald-500/25 text-emerald-300'
+                            }`}
+                          >
+                            {isQuestion ? '?' : '.'}
+                          </span>
                           {isDone && (
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                           )}
-                          <span className="truncate">
-                            {localNum + 1}. «{lv.ruPhrase}»
-                          </span>
+                          <span className="truncate">«{lv.ruPhrase}»</span>
                         </span>
                         <span
                           className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-bold text-slate-950"

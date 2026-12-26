@@ -209,13 +209,19 @@ export function App() {
         (s) => s.pos === cube.pos && !placed[s.id]
       );
       if (compatibleEmpty.length > 0) {
-        placeCubeInSlot(cube, compatibleEmpty[0].id);
+        // If multiple slots share the same POS (e.g., split-aux questions 'Will' + 'be'/'have'),
+        // smartly snap into the matching slot on quick-tap!
+        const preferred =
+          compatibleEmpty.find((s) => s.expectedCubeId === cube.id) ?? compatibleEmpty[0];
+        placeCubeInSlot(cube, preferred.id);
         return;
       }
 
       const compatibleAny = level.slots.filter((s) => s.pos === cube.pos);
       if (compatibleAny.length > 0) {
-        placeCubeInSlot(cube, compatibleAny[0].id);
+        const preferred =
+          compatibleAny.find((s) => s.expectedCubeId === cube.id) ?? compatibleAny[0];
+        placeCubeInSlot(cube, preferred.id);
         return;
       }
 
@@ -464,6 +470,12 @@ export function App() {
     [level.tenseId]
   );
 
+  // Opposite sentenceType (statement <-> question) within the exact same tense!
+  const oppositeTypeSibling = useMemo(() => {
+    const wantedType = level.sentenceType === 'question' ? 'statement' : 'question';
+    return tenseSiblingLevels.find(({ lv }) => lv.sentenceType === wantedType) ?? null;
+  }, [tenseSiblingLevels, level.sentenceType]);
+
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-[#07090F] text-slate-100">
       <div
@@ -584,13 +596,20 @@ export function App() {
           </div>
         </header>
 
-        {/* 2. GLOWING RUSSIAN PHRASE CARD (Tap Tense Pill -> 3x4 Tense Matrix!) */}
+        {/* 2. GLOWING RUSSIAN PHRASE CARD (Tense Pill -> 3x4 Matrix · . <-> ? Flipper!) */}
         <PhraseCard
           level={level}
           analysis={analysis}
           hideHints={hideHints}
+          canToggleSentenceType={Boolean(oppositeTypeSibling)}
           onToggleHideHints={() => setHideHints((h) => !h)}
           onOpenTenseMatrix={() => setTenseMatrixOpen(true)}
+          onToggleSentenceType={() => {
+            if (oppositeTypeSibling) {
+              playCubeTick(false);
+              switchLevel(oppositeTypeSibling.idx);
+            }
+          }}
         />
 
         {/* 3. MAGNETIC 3D SENTENCE SHELF */}

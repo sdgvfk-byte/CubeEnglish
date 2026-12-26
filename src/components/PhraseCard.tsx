@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, ChevronDown, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { TENSE_THEMES } from '../data/levels';
 import { GrammarAnalysis, LevelDef } from '../types';
 
@@ -7,18 +7,23 @@ interface PhraseCardProps {
   level: LevelDef;
   analysis: GrammarAnalysis;
   hideHints: boolean;
+  canToggleSentenceType: boolean;
   onToggleHideHints: () => void;
   onOpenTenseMatrix: () => void;
+  onToggleSentenceType: () => void;
 }
 
 export const PhraseCard: React.FC<PhraseCardProps> = ({
   level,
   analysis,
   hideHints,
+  canToggleSentenceType,
   onToggleHideHints,
   onOpenTenseMatrix,
+  onToggleSentenceType,
 }) => {
   const theme = TENSE_THEMES[level.targetTense];
+  const isQuestion = level.sentenceType === 'question';
 
   return (
     <section
@@ -41,31 +46,54 @@ export const PhraseCard: React.FC<PhraseCardProps> = ({
       />
 
       {/* Compact Single-Line Meta Strip */}
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        {/* Clickable Tense Selector Pill -> Opens 3x4 Interactive Tense Matrix */}
-        <button
-          type="button"
-          onClick={onOpenTenseMatrix}
-          title="Открыть таблицу времён и объяснения"
-          className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide transition hover:brightness-115 active:scale-95 cursor-pointer ${theme.badgeBgClass}`}
-        >
-          <span
-            className="h-2 w-2 shrink-0 rounded-full"
-            style={{
-              backgroundColor: theme.colorHex,
-              boxShadow: `0 0 8px ${theme.colorHex}`,
-            }}
-          />
-          <span className="truncate">
-            {hideHints ? theme.shortRu : `${theme.shortRu} · ${level.tenseNameEn}`}
-          </span>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-80" />
-        </button>
+      <div className="mb-1.5 flex items-center justify-between gap-1.5">
+        <div className="flex min-w-0 items-center gap-1.5">
+          {/* Clickable Tense Selector Pill -> Opens 3x4 Interactive Tense Matrix */}
+          <button
+            type="button"
+            onClick={onOpenTenseMatrix}
+            title="Открыть таблицу времён и объяснения"
+            className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-wide transition hover:brightness-115 active:scale-95 cursor-pointer ${theme.badgeBgClass}`}
+          >
+            <span
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{
+                backgroundColor: theme.colorHex,
+                boxShadow: `0 0 8px ${theme.colorHex}`,
+              }}
+            />
+            <span className="truncate">
+              {hideHints ? theme.shortRu : level.tenseNameEn}
+            </span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-80" />
+          </button>
+
+          {/* 1-Tap Statement (.) <-> Question (?) Flipper inside the same tense! */}
+          {canToggleSentenceType && (
+            <button
+              type="button"
+              onClick={onToggleSentenceType}
+              title={
+                isQuestion
+                  ? 'Переключить на повествовательное предложение (.)'
+                  : 'Переключить на вопросительное предложение (?)'
+              }
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold transition active:scale-95 cursor-pointer ${
+                isQuestion
+                  ? 'border-sky-400/45 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25'
+                  : 'border-emerald-400/45 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+              }`}
+            >
+              <span>{isQuestion ? '? Вопр.' : '. Повеств.'}</span>
+              <ArrowLeftRight className="h-2.5 w-2.5 opacity-75" />
+            </button>
+          )}
+        </div>
 
         {/* Right Controls: Match Badge + Eye Toggle + Counter */}
         <div className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold">
           {analysis.tenseMatched && !analysis.isSolved && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 px-2 py-0.5 text-[10px] text-emerald-300 animate-snap-pop">
+            <span className="hidden xs:inline-flex sm:inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 px-2 py-0.5 text-[10px] text-emerald-300 animate-snap-pop">
               <CheckCircle2 className="h-3 w-3" />
               Цвет
             </span>

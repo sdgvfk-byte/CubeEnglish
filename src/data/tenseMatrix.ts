@@ -19,8 +19,15 @@ export interface TenseDetail {
     question: string;
     negative: string;
   };
-  exampleEn: string;
-  exampleRu: string;
+  /** Side-by-side transformation of the same sentence to show word-order mechanics */
+  comparison: {
+    statementEn: string;
+    statementRu: string;
+    questionEn: string;
+    questionRu: string;
+    negativeEn: string;
+    keyDifference: string;
+  };
   cubeTip: string;
 }
 
@@ -54,15 +61,23 @@ export const TENSE_MATRIX: Record<TenseId, TenseDetail> = {
       'Прогноз, ожидание или обещание («Мы увидим этот город завтра»)',
       'Обычный вопрос о будущем («Когда ты посетишь это место?»)',
     ],
-    markers: ['tomorrow', 'soon', 'next week', 'later', 'in 2030'],
+    markers: ['tomorrow', 'soon', 'next week', 'later'],
     formulas: {
       positive: 'Кто + will + Глагол (V1)',
       question: '(Вопрос) + will + Кто + Глагол (V1)?',
-      negative: 'Кто + will not (won’t) + Глагол (V1)',
+      negative: "Кто + won't + Глагол (V1)",
     },
-    exampleEn: 'When will you visit this place?',
-    exampleRu: 'Когда ты посетишь это место?',
-    cubeTip: 'Прокрути «do» сверху вниз ↓ до красной грани «will», а основной глагол оставь в базе V1.',
+    comparison: {
+      statementEn: 'You will visit this place.',
+      statementRu: 'Ты посетишь это место.',
+      questionEn: 'When will you visit this place?',
+      questionRu: 'Когда ты посетишь это место?',
+      negativeEn: "You won't visit this place.",
+      keyDifference:
+        'Никаких новых слов не появляется: в повествовании «You will», а в вопросе первые два кубика просто меняются местами → «Will you» (после вопросительного слова).',
+    },
+    cubeTip:
+      'Прокрути «do» сверху вниз ↓ до красной грани «will» (или вбок до won’t), а основной глагол оставь в базе V1.',
   },
 
   future_continuous: {
@@ -75,19 +90,27 @@ export const TENSE_MATRIX: Record<TenseId, TenseDetail> = {
     essence:
       'Действие будет находиться в самом разгаре в конкретный момент в будущем.',
     whenUsed: [
-      'Процесс в точный момент будущего («Завтра в 5 я буду работать здесь»)',
-      'Вежливый вопрос о чьих-то планах («Ты будешь идти мимо кафе?»)',
+      'Процесс в точный момент будущего («Завтра мы будем работать здесь»)',
+      'Вежливый вопрос о чьих-то планах («Ты будешь работать здесь завтра?»)',
       'Длительное фоновое действие в будущем',
     ],
-    markers: ['at 5 pm tomorrow', 'this time next week', 'all day tomorrow'],
+    markers: ['tomorrow', 'later', 'soon', 'at 5 pm tomorrow'],
     formulas: {
       positive: 'Кто + will be + Глагол-ing',
-      question: '(Вопрос) + will + Кто + be + Глагол-ing?',
-      negative: 'Кто + will not be + Глагол-ing',
+      question: 'Will + Кто + be + Глагол-ing?',
+      negative: "Кто + won't be + Глагол-ing",
     },
-    exampleEn: 'We will be working here tomorrow.',
-    exampleRu: 'Мы будем работать здесь завтра.',
-    cubeTip: 'У «do» прокрути сверху вниз ↓ в будущее и сдвинь вбок → «will be», а у глагола выбери форму с -ing.',
+    comparison: {
+      statementEn: 'You will be working here tomorrow.',
+      statementRu: 'Ты будешь работать здесь завтра.',
+      questionEn: 'Will you be working here tomorrow?',
+      questionRu: 'Ты будешь работать здесь завтра?',
+      negativeEn: "You won't be working here tomorrow.",
+      keyDifference:
+        'Принципиальный момент! В вопросе перед подлежащим выпрыгивает ТОЛЬКО «Will», а «be» остаётся ПОСЛЕ «you»: «You will be» → «Will you be» (связка разрывается подлежащим!).',
+    },
+    cubeTip:
+      'В повествовании ставь «will be» 🔴 одним кубиком «be»; в вопросе «will» 🔴 прыгает на 1-е место, а «be» стоит после подлежащего.',
   },
 
   future_perfect: {
@@ -100,19 +123,27 @@ export const TENSE_MATRIX: Record<TenseId, TenseDetail> = {
     essence:
       'Результат, который УЖЕ будет завершён к определённому дедлайну в будущем.',
     whenUsed: [
-      'Завершение к конкретному сроку («К пятнице я уже прочитаю эту книгу»)',
+      'Завершение к конкретному сроку («Мы закончим проект к завтрашнему дню»)',
       'Взгляд назад из точки в будущем',
-      'Подведение итога к будущему моменту',
+      'Вопрос о готовности к дедлайну («Она закончит работу к завтрашнему дню?»)',
     ],
     markers: ['by tomorrow', 'by 6 pm', 'by next year', 'before'],
     formulas: {
       positive: 'Кто + will have + V3',
-      question: '(Вопрос) + will + Кто + have + V3?',
-      negative: 'Кто + will not have + V3',
+      question: 'Will + Кто + have + V3?',
+      negative: "Кто + won't have + V3",
     },
-    exampleEn: 'I will have read this book by tomorrow.',
-    exampleRu: 'Я уже прочитаю эту книгу к завтрашнему дню.',
-    cubeTip: 'У «have» открой верхнюю красную грань «will have», а основной глагол поставь в 3-ю форму (V3).',
+    comparison: {
+      statementEn: 'She will have finished work by tomorrow.',
+      statementRu: 'Она закончит работу к завтрашнему дню.',
+      questionEn: 'Will she have finished work by tomorrow?',
+      questionRu: 'Она закончит работу к завтрашнему дню?',
+      negativeEn: "She won't have finished work by tomorrow.",
+      keyDifference:
+        'Как и во всех сложных временах: в вопросе перед «she» переносится ТОЛЬКО первое слово «Will», а «have finished» остаётся позади подлежащего!',
+    },
+    cubeTip:
+      'В утверждении на «have» открой верхнюю красную грань «will have» 🔴; в вопросе «will» 🔴 стоит впереди, а «have» — после подлежащего.',
   },
 
   future_perfect_continuous: {
@@ -123,20 +154,28 @@ export const TENSE_MATRIX: Record<TenseId, TenseDetail> = {
     shortEn: 'Perf. C.',
     nameRu: 'Будущее соверш.-длит.',
     essence:
-      'Подчёркивает, как долго действие будет длиться вплоть до определённого момента в будущем.',
+      'Показывает, как долго действие будет длиться вплоть до определённого момента в будущем.',
     whenUsed: [
-      'Стаж или длительность к будущей дате («К июлю я буду жить здесь уже 5 лет»)',
-      'Акцент на продолжительности процесса до будущего дедлайна',
+      'Стаж или длительность к будущей дате («Я буду жить здесь уже два года»)',
+      'Вопрос о длительности к будущему моменту («Ты будешь работать здесь долго?»)',
     ],
-    markers: ['by next year ... for 5 years', 'by the time'],
+    markers: ['for two years', 'for five years', 'by next year', 'long'],
     formulas: {
       positive: 'Кто + will have been + Глагол-ing',
       question: 'Will + Кто + have been + Глагол-ing?',
-      negative: 'Кто + will not have been + Глагол-ing',
+      negative: "Кто + won't have been + Глагол-ing",
     },
-    exampleEn: 'By May, she will have been working here for two years.',
-    exampleRu: 'К маю она будет работать здесь уже два года.',
-    cubeTip: 'Редкое время: соединяет «will have» (будущий итог) + «been» + процесс (-ing).',
+    comparison: {
+      statementEn: 'You will have been working here long.',
+      statementRu: 'Ты будешь работать здесь уже долго.',
+      questionEn: 'Will you have been working here long?',
+      questionRu: 'Ты будешь работать здесь долго?',
+      negativeEn: "You won't have been working here long.",
+      keyDifference:
+        'Даже в самой длинной 3-словной связке «will have been» правило одно: в вопросе вперёд перед «you» прыгает ТОЛЬКО первое слово «Will», а «have been» остаётся после подлежащего!',
+    },
+    cubeTip:
+      'В утверждении на «have» открой «will have been» 🔴; в вопросе «will» 🔴 впереди, а «have been» на кубике «have» после подлежащего.',
   },
 
   // ================= PRESENT (MIDDLE ROW — YELLOW) =================
@@ -148,21 +187,29 @@ export const TENSE_MATRIX: Record<TenseId, TenseDetail> = {
     shortEn: 'Simple',
     nameRu: 'Настоящее простое',
     essence:
-      'Регулярные привычки, постоянные факты, расписания и то, что верно вообще (не только прямо в эту секунду).',
+      'Регулярные привычки, постоянные факты, расписания и то, что верно вообще.',
     whenUsed: [
       'Привычки и повторения («Она часто ходит в это кафе»)',
-      'Постоянные чувства, вкусы и факты («Почему ему нравится это место?»)',
-      'Законы природы и расписания («Поезд уходит в 8»)',
+      'Постоянные чувства и факты («Почему ему нравится это место?»)',
+      'Отрицание регулярного факта («Он не работает в этом городе»)',
     ],
     markers: ['often', 'always', 'usually', 'every day', 'never'],
     formulas: {
       positive: 'Кто + V1 (для he/she/it: +s / +es)',
       question: '(Вопрос) + do / does + Кто + V1?',
-      negative: 'Кто + do not / does not + V1',
+      negative: "Кто + don't / doesn't + V1",
     },
-    exampleEn: 'She often goes to this cafe.',
-    exampleRu: 'Она часто ходит в это кафе.',
-    cubeTip: 'Остаёмся в центре (жёлтое настоящее) и крутим влево-вправо ← → для he/she/it: do ↔ does, go ↔ goes.',
+    comparison: {
+      statementEn: 'He likes this place.',
+      statementRu: 'Ему нравится это место.',
+      questionEn: 'Why does he like this place?',
+      questionRu: 'Почему ему нравится это место?',
+      negativeEn: "He doesn't like this place.",
+      keyDifference:
+        'В повествовании помощника нет, а для he/she/it окончание -s сидит на глаголе («likes»). В вопросе ПОЯВЛЯЕТСЯ помощник «does» перед «he» и забирает -s себе — глагол сбрасывается в базу «like»!',
+    },
+    cubeTip:
+      'Остаёмся в центре (жёлтое настоящее) и крутим влево-вправо ← →: do ↔ does ↔ don’t ↔ doesn’t; go ↔ goes.',
   },
 
   present_continuous: {
@@ -173,21 +220,29 @@ export const TENSE_MATRIX: Record<TenseId, TenseDetail> = {
     shortEn: 'Cont.',
     nameRu: 'Настоящее длительное',
     essence:
-      'Живой процесс, который происходит прямо сейчас, в эту секунду, или временная ситуация вокруг текущего момента.',
+      'Живой процесс прямо сейчас, в эту секунду, или временная ситуация вокруг текущего момента.',
     whenUsed: [
       'Действие прямо сейчас («Она сейчас читает эту книгу»)',
-      'Временный период («На этой неделе я живу в другом городе»)',
-      'Твёрдый личный план на ближайшее будущее',
+      'Вопрос о процессе сейчас («Что ты сейчас смотришь?»)',
+      'Временный период («Мы сейчас живём в этом городе»)',
     ],
     markers: ['now', 'right now', 'at the moment', 'currently'],
     formulas: {
       positive: 'Кто + am / is / are + Глагол-ing',
       question: '(Вопрос) + am / is / are + Кто + Глагол-ing?',
-      negative: 'Кто + am / is / are + not + Глагол-ing',
+      negative: "Кто + am not / isn't / aren't + Глагол-ing",
     },
-    exampleEn: 'She is reading this book now.',
-    exampleRu: 'Она сейчас читает эту книгу.',
-    cubeTip: 'Берём помощник «be» → крутим вбок до am/is/are 🟡, а у глагола крутим вбок до формы -ing.',
+    comparison: {
+      statementEn: 'You are watching this movie now.',
+      statementRu: 'Ты сейчас смотришь этот фильм.',
+      questionEn: 'What are you watching now?',
+      questionRu: 'Что ты сейчас смотришь?',
+      negativeEn: "You aren't watching this movie now.",
+      keyDifference:
+        '«do/does» здесь НЕ нужен! Глагол «be» (am/is/are) сам работает помощником: в утверждении «You are», в вопросе просто перепрыгивает вперёд → «Are you», а «watching» остаётся на месте.',
+    },
+    cubeTip:
+      'Берём помощник «be» → крутим вбок до am/is/are 🟡, а у глагола крутим вбок до формы -ing.',
   },
 
   present_perfect: {
@@ -201,18 +256,26 @@ export const TENSE_MATRIX: Record<TenseId, TenseDetail> = {
       'Мост между прошлым и настоящим: действие произошло раньше, но важен его результат или опыт СЕЙЧАС.',
     whenUsed: [
       'Жизненный опыт без точной даты («Мы видели этот фильм»)',
-      'Свежий результат, влияющий на «сейчас» («Я нашёл это место!»)',
-      'Незаконченный период времени (today, this week, ever)',
+      'Свежий результат («Она уже закончила этот проект»)',
+      'Вопрос об опыте («Ты когда-нибудь посещал этот музей?»)',
     ],
-    markers: ['already', 'ever', 'never', 'just', 'yet', 'today'],
+    markers: ['already', 'ever', 'never', 'just', 'yet'],
     formulas: {
       positive: 'Кто + have / has + V3',
-      question: '(Вопрос) + have / has + Кто + V3?',
-      negative: 'Кто + have not / has not + V3',
+      question: 'Have / Has + Кто + (ever) + V3?',
+      negative: "Кто + haven't / hasn't + V3",
     },
-    exampleEn: 'We have seen this movie.',
-    exampleRu: 'Мы уже видели этот фильм (есть опыт).',
-    cubeTip: 'Помощник «have» держит жёлтое настоящее (have/has 🟡), а глагол крутим в прошлое ↓ и вбок → до V3 (seen).',
+    comparison: {
+      statementEn: 'You have visited this museum.',
+      statementRu: 'Ты посещал этот музей (есть опыт).',
+      questionEn: 'Have you ever visited this museum?',
+      questionRu: 'Ты когда-нибудь посещал этот музей?',
+      negativeEn: "You haven't visited this museum.",
+      keyDifference:
+        'Помощник «have/has» сам делает вопрос — просто перепрыгивает перед подлежащим («You have» → «Have you»). 3-я форма глагола V3 («visited») не меняется!',
+    },
+    cubeTip:
+      'Помощник «have» держит жёлтое настоящее (have/has 🟡), а глагол крутим в прошлое снизу вверх ↑ (и вбок → до V3).',
   },
 
   present_perfect_continuous: {
@@ -223,20 +286,29 @@ export const TENSE_MATRIX: Record<TenseId, TenseDetail> = {
     shortEn: 'Perf. C.',
     nameRu: 'Настоящее соверш.-длит.',
     essence:
-      'Действие началось в прошлом и всё ещё продолжается прямо сейчас — важна именно длительность.',
+      'Действие началось в прошлом и всё ещё продолжается прямо сейчас — важна длительность.',
     whenUsed: [
-      'Как долго вы уже что-то делаете («Я работаю здесь уже 3 года»)',
-      'Процесс только что закончился, и видны следы («Ты устал, потому что долго бежал»)',
+      'Как долго вы уже что-то делаете («Я живу здесь два года»)',
+      'С момента старта («Она работает здесь с утра»)',
+      'Вопрос о длительности («Вы давно здесь ждёте?»)',
     ],
-    markers: ['for 2 hours', 'since morning', 'all day', 'how long'],
+    markers: ['for two years', 'since morning', 'all day', 'long'],
     formulas: {
-      positive: 'Кто + have / has + been + Глагол-ing',
-      question: 'How long + have / has + Кто + been + Глагол-ing?',
-      negative: 'Кто + have / has + not been + Глагол-ing',
+      positive: 'Кто + have / has been + Глагол-ing',
+      question: 'Have / Has + Кто + been + Глагол-ing?',
+      negative: "Кто + haven't / hasn't been + Глагол-ing",
     },
-    exampleEn: 'I have been living in this city for three years.',
-    exampleRu: 'Я живу в этом городе уже три года (и продолжаю).',
-    cubeTip: 'Сочетает жёлтый «have/has» + «been» + процесс (-ing).',
+    comparison: {
+      statementEn: 'You have been waiting here long.',
+      statementRu: 'Вы ждёте здесь уже долго.',
+      questionEn: 'Have you been waiting here long?',
+      questionRu: 'Вы давно здесь ждёте?',
+      negativeEn: "You haven't been waiting here long.",
+      keyDifference:
+        'Связка «have been» в вопросе делится подлежащим: вперёд перед «you» выпрыгивает ТОЛЬКО «Have», а «been waiting» остаётся после «you»!',
+    },
+    cubeTip:
+      'В утверждении на «have» крути вбок до «have been / has been» 🟡; в вопросе «have» 🟡 впереди, а «been» на кубике «be» после подлежащего.',
   },
 
   // ================= PAST (BOTTOM ROW — BLUE) =================
@@ -248,21 +320,29 @@ export const TENSE_MATRIX: Record<TenseId, TenseDetail> = {
     shortEn: 'Simple',
     nameRu: 'Прошедшее простое',
     essence:
-      'Завершённый факт в прошлом: мы знаем или подразумеваем, когда это случилось, и ситуация уже закрыта.',
+      'Завершённый факт в прошлом: ситуация уже случилась и закрыта (вчера, тогда, в прошлом году).',
     whenUsed: [
-      'Конкретное событие в прошлом («Я услышал об этом месте вчера»)',
       'Вопрос о событии в прошлом («Как вы услышали об этом месте?»)',
-      'Цепочка последовательных действий в рассказе',
+      'Факт в прошлом («Я услышал об этом месте вчера»)',
+      'Отрицание в прошлом («Они не знали об этом городе»)',
     ],
-    markers: ['yesterday', 'ago', 'last week', 'in 2022', 'when'],
+    markers: ['yesterday', 'ago', 'last week', 'when'],
     formulas: {
       positive: 'Кто + V2 (heard / went)',
       question: '(Вопрос) + did + Кто + V1 (hear)?',
-      negative: 'Кто + did not (didn’t) + V1 (hear)',
+      negative: "Кто + didn't + V1 (hear)",
     },
-    exampleEn: 'How did you hear about this place?',
-    exampleRu: 'Как вы услышали об этом месте?',
-    cubeTip: 'В вопросе синий свет берёт «did» (снизу вверх ↑), а глагол остаётся в V1. В утверждении синий свет берёт сам глагол (heard).',
+    comparison: {
+      statementEn: 'You heard about this place.',
+      statementRu: 'Вы услышали об этом месте.',
+      questionEn: 'How did you hear about this place?',
+      questionRu: 'Как вы услышали об этом месте?',
+      negativeEn: "You didn't hear about this place.",
+      keyDifference:
+        'Главное правило Past Simple! В повествовании помощника нет — время берёт сам глагол («heard» 🔵). В вопросе ПОЯВЛЯЕТСЯ «did» 🔵 перед «you» и забирает прошедшее время себе, а глагол возвращается в базу «hear»!',
+    },
+    cubeTip:
+      'В вопросе/отрицании синий свет берёт «did / didn’t» (снизу вверх ↑), а глагол — база V1. В утверждении синий свет берёт сам глагол (heard).',
   },
 
   past_continuous: {
@@ -273,21 +353,29 @@ export const TENSE_MATRIX: Record<TenseId, TenseDetail> = {
     shortEn: 'Cont.',
     nameRu: 'Прошедшее длительное',
     essence:
-      'Процесс, который длился в конкретный момент прошлого (как «кадр из фильма» в прошлом).',
+      'Процесс, который длился в конкретный момент прошлого (как «стоп-кадр» из фильма).',
     whenUsed: [
-      'Длительное действие в определённый момент прошлого («Вчера они работали в этом кафе»)',
-      'Фоновый процесс, который прервало другое событие («Я читал, когда ты позвонил»)',
-      'Два параллельных процесса в прошлом',
+      'Длительное действие вчера («Они работали в этом кафе вчера»)',
+      'Вопрос о процессе в прошлом («Что он смотрел вчера?»)',
+      'Фоновый процесс в прошлом («Я ждал моего друга вчера»)',
     ],
-    markers: ['at 7 pm yesterday', 'while', 'when', 'all evening'],
+    markers: ['yesterday', 'while', 'when', 'at 7 pm'],
     formulas: {
       positive: 'Кто + was / were + Глагол-ing',
       question: '(Вопрос) + was / were + Кто + Глагол-ing?',
-      negative: 'Кто + was / were + not + Глагол-ing',
+      negative: "Кто + wasn't / weren't + Глагол-ing",
     },
-    exampleEn: 'They were working in this cafe yesterday.',
-    exampleRu: 'Они работали в этом кафе вчера (процесс).',
-    cubeTip: 'Помощник «be» крутим снизу вверх ↑ до синего was/were 🔵, а глагол — вбок до -ing.',
+    comparison: {
+      statementEn: 'He was watching this movie yesterday.',
+      statementRu: 'Он смотрел этот фильм вчера.',
+      questionEn: 'What was he watching yesterday?',
+      questionRu: 'Что он смотрел вчера?',
+      negativeEn: "He wasn't watching this movie yesterday.",
+      keyDifference:
+        '«did» здесь НЕ используется! Синий «was/were» сам перепрыгивает перед подлежащим («He was» → «Was he»), а «watching» остаётся позади.',
+    },
+    cubeTip:
+      'Помощник «be» крутим снизу вверх ↑ до синего was/were 🔵, а глагол — вбок до -ing.',
   },
 
   past_perfect: {
@@ -300,18 +388,27 @@ export const TENSE_MATRIX: Record<TenseId, TenseDetail> = {
     essence:
       '«Прошлое до прошлого»: действие, которое успело завершиться РАНЬШЕ другого момента в прошлом.',
     whenUsed: [
-      'Показать, что случилось раньше («К тому времени они уже ушли»)',
-      'Причина события в прошлом («Я не пошёл в кино, потому что уже видел этот фильм»)',
+      'Завершилось до события в прошлом («Они уже ушли раньше»)',
+      'Прошлый опыт до момента («Я видел этот фильм раньше»)',
+      'Вопрос о предпрошедшем («Она уже закончила эту книгу раньше?»)',
     ],
-    markers: ['before', 'by that time', 'already (в прошлом)', 'after'],
+    markers: ['before', 'already', 'by that time', 'after'],
     formulas: {
       positive: 'Кто + had + V3',
-      question: 'Had + Кто + V3?',
-      negative: 'Кто + had not (hadn’t) + V3',
+      question: 'Had + Кто + (already) + V3?',
+      negative: "Кто + hadn't + V3",
     },
-    exampleEn: 'I had already seen this movie before.',
-    exampleRu: 'Я уже видел этот фильм до того момента.',
-    cubeTip: 'Помощник «have» крутим снизу вверх ↑ до синего «had» 🔵 + третья форма глагола V3.',
+    comparison: {
+      statementEn: 'She had already finished this book before.',
+      statementRu: 'Она уже закончила эту книгу раньше.',
+      questionEn: 'Had she already finished this book before?',
+      questionRu: 'Она уже закончила эту книгу раньше?',
+      negativeEn: "She hadn't finished this book before.",
+      keyDifference:
+        'Простейшая инверсия: синий «Had» 🔵 просто переходит на 1-е место перед подлежащим («She had» → «Had she»), а V3 («finished») остаётся без изменений!',
+    },
+    cubeTip:
+      'Помощник «have» крутим снизу вверх ↑ до синего «had» 🔵 + 3-я форма глагола V3.',
   },
 
   past_perfect_continuous: {
@@ -324,17 +421,26 @@ export const TENSE_MATRIX: Record<TenseId, TenseDetail> = {
     essence:
       'Показывает, как долго длился процесс до определённого момента в прошлом.',
     whenUsed: [
-      'Длительность до события в прошлом («Я ждал час, прежде чем он пришёл»)',
-      'Объяснение состояния в прошлом («Она устала, потому что весь день работала»)',
+      'Длительность до события в прошлом («Я ждал здесь два часа»)',
+      'Стаж до переезда («Она работала здесь два года»)',
+      'Вопрос о длительности в прошлом («Они долго ждали здесь?»)',
     ],
-    markers: ['for ... before', 'since ... when', 'all day before'],
+    markers: ['for two hours', 'for five years', 'long', 'before'],
     formulas: {
       positive: 'Кто + had been + Глагол-ing',
       question: 'Had + Кто + been + Глагол-ing?',
-      negative: 'Кто + had not been + Глагол-ing',
+      negative: "Кто + hadn't been + Глагол-ing",
     },
-    exampleEn: 'They had been working for hours before they left.',
-    exampleRu: 'Они работали несколько часов, прежде чем ушли.',
-    cubeTip: 'Синий «had» + «been» + процесс (-ing) для длительности до события в прошлом.',
+    comparison: {
+      statementEn: 'They had been waiting here long.',
+      statementRu: 'Они ждали здесь уже долго.',
+      questionEn: 'Had they been waiting here long?',
+      questionRu: 'Они долго ждали здесь?',
+      negativeEn: "They hadn't been waiting here long.",
+      keyDifference:
+        'Как и в Present Perfect Continuous: в вопросе вперёд перед «they» выпрыгивает ТОЛЬКО «Had» 🔵, а «been waiting» остаётся после подлежащего!',
+    },
+    cubeTip:
+      'В утверждении на «have» открой синий «had been» 🔵; в вопросе «had» 🔵 стоит первым, а «been» (на кубике «be») — после подлежащего.',
   },
 };
