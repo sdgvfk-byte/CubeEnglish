@@ -336,7 +336,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-center gap-1.5">
+        <div className="no-scrollbar flex items-center justify-center gap-1.5 overflow-x-auto py-0.5">
           {hasHoriz && (
             <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-slate-500 mr-0.5" />
           )}
@@ -348,8 +348,8 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                 key={`${face.text}-${idx}`}
                 type="button"
                 onClick={() => triggerHorizontal(idx)}
-                className={`flex flex-1 max-w-[120px] items-center justify-center gap-1.5 rounded-xl border py-1.5 px-2 transition-all active:scale-95 cursor-pointer ${
-                  isActive ? 'scale-[1.02]' : 'opacity-65 hover:opacity-100'
+                className={`flex shrink-0 min-w-[56px] items-center justify-center gap-1 rounded-xl border py-1.5 px-2.5 transition-all active:scale-95 cursor-pointer ${
+                  isActive ? 'scale-[1.03]' : 'opacity-65 hover:opacity-100'
                 }`}
                 style={{
                   borderColor: isActive ? vis.border : 'rgba(148,163,184,0.18)',
@@ -358,7 +358,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
                 }}
               >
                 <span
-                  className="font-display text-xs sm:text-sm font-bold leading-none"
+                  className="font-display text-[11.5px] sm:text-xs font-bold leading-none whitespace-nowrap"
                   style={{ color: isActive ? vis.text : '#CBD5E1' }}
                 >
                   {face.text}

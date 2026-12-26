@@ -12,6 +12,7 @@ import { LevelDef } from '../types';
 interface TenseMatrixModalProps {
   open: boolean;
   currentLevel: LevelDef;
+  completedIds: string[];
   onClose: () => void;
   onSelectLevelIndex: (levelIndex: number) => void;
 }
@@ -19,6 +20,7 @@ interface TenseMatrixModalProps {
 export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
   open,
   currentLevel,
+  completedIds,
   onClose,
   onSelectLevelIndex,
 }) => {
@@ -116,7 +118,12 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
                       const cellId: TenseId = `${row.id}_${col.id}`;
                       const isSelected = selectedId === cellId;
                       const isCurrentLevelTense = currentLevel.tenseId === cellId;
-                      const hasPractice = LEVELS.some((lv) => lv.tenseId === cellId);
+                      const cellLevels = LEVELS.filter((lv) => lv.tenseId === cellId);
+                      const cellDoneCount = cellLevels.filter((lv) =>
+                        completedIds.includes(lv.id)
+                      ).length;
+                      const allCellDone =
+                        cellLevels.length > 0 && cellDoneCount === cellLevels.length;
 
                       return (
                         <button
@@ -130,7 +137,7 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
                             borderColor: isSelected
                               ? rowTheme.borderHex
                               : isCurrentLevelTense
-                                ? `${rowTheme.borderHex}70`
+                                ? `${rowTheme.borderHex}75`
                                 : 'rgba(148, 163, 184, 0.14)',
                             backgroundColor: isSelected
                               ? rowTheme.softBg
@@ -140,15 +147,6 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
                               : 'none',
                           }}
                         >
-                          {/* Playable indicator dot */}
-                          {hasPractice && (
-                            <span
-                              className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full"
-                              style={{ backgroundColor: rowTheme.colorHex }}
-                              title="Есть фраза для тренировки"
-                            />
-                          )}
-
                           <span
                             className="text-[10px] font-bold leading-tight"
                             style={{
@@ -158,14 +156,21 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
                             {TENSE_MATRIX[cellId].shortEn}
                           </span>
 
-                          {isCurrentLevelTense && (
-                            <span
-                              className="mt-0.5 text-[8px] font-semibold leading-none"
-                              style={{ color: rowTheme.colorHex }}
-                            >
-                              сейчас
-                            </span>
-                          )}
+                          <span
+                            className="mt-0.5 text-[8.5px] font-semibold leading-none"
+                            style={{
+                              color: allCellDone
+                                ? '#34D399'
+                                : isCurrentLevelTense
+                                  ? rowTheme.colorHex
+                                  : '#64748B',
+                            }}
+                          >
+                            {allCellDone
+                              ? '✓ '
+                              : ''}
+                            {cellDoneCount}/{cellLevels.length}
+                          </span>
                         </button>
                       );
                     })}
@@ -277,15 +282,16 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
               </div>
             </div>
 
-            {/* Jump directly to practice phrase(s) for this tense! */}
+            {/* Jump directly to any of the 3 practice phrases for this tense! */}
             {matchingLevels.length > 0 && (
               <div className="mt-3 space-y-1.5">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Тренировать на кубиках
+                  Примеры для тренировки ({matchingLevels.length})
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  {matchingLevels.map(({ lv, idx }) => {
+                  {matchingLevels.map(({ lv, idx }, localNum) => {
                     const isHere = lv.id === currentLevel.id;
+                    const isDone = completedIds.includes(lv.id);
                     return (
                       <button
                         key={lv.id}
@@ -303,14 +309,19 @@ export const TenseMatrixModal: React.FC<TenseMatrixModalProps> = ({
                                 color: '#FFFFFF',
                               }
                             : {
-                                borderColor: `${detailTheme.borderHex}66`,
-                                backgroundColor: 'rgba(255,255,255,0.06)',
+                                borderColor: `${detailTheme.borderHex}55`,
+                                backgroundColor: 'rgba(255,255,255,0.05)',
                                 color: '#F8FAFC',
                               }
                         }
                       >
-                        <span className="truncate">
-                          #{lv.number} · «{lv.ruPhrase}»
+                        <span className="flex items-center gap-1.5 min-w-0 truncate">
+                          {isDone && (
+                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                          )}
+                          <span className="truncate">
+                            {localNum + 1}. «{lv.ruPhrase}»
+                          </span>
                         </span>
                         <span
                           className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-bold text-slate-950"

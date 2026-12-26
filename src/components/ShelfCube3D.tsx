@@ -157,13 +157,15 @@ export const ShelfCube3D: React.FC<ShelfCube3DProps> = ({
     : activeFace.text;
 
   const fontSize =
-    displayText.length >= 9
-      ? 'text-[11px]'
-      : displayText.length >= 7
-        ? 'text-[13px]'
-        : compact
-          ? 'text-[15px]'
-          : 'text-[17px]';
+    displayText.length >= 12
+      ? 'text-[9.5px] leading-[1.08]'
+      : displayText.length >= 9
+        ? 'text-[11px] leading-tight'
+        : displayText.length >= 7
+          ? 'text-[12.5px] leading-none'
+          : compact
+            ? 'text-[15px] leading-none'
+            : 'text-[17px] leading-none';
 
   return (
     <div
@@ -216,7 +218,7 @@ export const ShelfCube3D: React.FC<ShelfCube3DProps> = ({
           }}
         >
           <span
-            className={`font-display font-bold tracking-tight leading-none ${fontSize}`}
+            className={`font-display font-bold tracking-tight text-center ${fontSize}`}
             style={{
               color: activeVisual.text,
               textShadow: isColored

@@ -236,7 +236,7 @@ export function analyzeShelf(
     }
   }
 
-  // Check other placed cubes needing spin
+  // Check other placed cubes needing spin (with exact physical direction hints!)
   if (!hint && !allCorrect) {
     for (const slot of level.slots) {
       const p = placed[slot.id];
@@ -245,13 +245,27 @@ export function analyzeShelf(
       if (!cube) continue;
       const face = getActiveFace(cube, p);
       if (face.text.toLowerCase() !== slot.expectedFaceText.toLowerCase()) {
-        const inPresent = cube.matrix.present.some(
-          (x) => x.text.toLowerCase() === slot.expectedFaceText.toLowerCase()
-        );
-        const needHoriz = p.tenseLevel === 0 && inPresent;
+        // Locate which vertical layer holds the expected face
+        let expectedLevel: TenseLevel = 0;
+        for (const lvl of [-1, 0, 1] as TenseLevel[]) {
+          if (
+            getFormsAtLevel(cube, lvl).some(
+              (x) => x.text.toLowerCase() === slot.expectedFaceText.toLowerCase()
+            )
+          ) {
+            expectedLevel = lvl;
+            break;
+          }
+        }
+        const dirHint =
+          expectedLevel === p.tenseLevel
+            ? 'влево-вправо ← →'
+            : expectedLevel < p.tenseLevel
+              ? 'снизу вверх ↑ (в прошлое)'
+              : 'сверху вниз ↓ (в будущее)';
         hint = {
           kind: 'spin-tense',
-          title: `Покрути «${face.text}» ${needHoriz ? 'влево-вправо ← →' : 'вверх-вниз ↑ ↓'}`,
+          title: `Покрути «${face.text}» ${dirHint}`,
           message: `Выбери грань «${slot.expectedFaceText}» на этом кубике.`,
           highlightSlotId: slot.id,
         };

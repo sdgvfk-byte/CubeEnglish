@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Check,
+  ChevronLeft,
+  ChevronRight,
   HelpCircle,
   Link2,
   RotateCcw,
@@ -453,6 +455,15 @@ export function App() {
   const ghostFace = drag?.isDragging ? getDefaultFace(drag.cube) : null;
   const ghostVisual = ghostFace ? FACE_VISUALS[ghostFace.tense] : null;
 
+  // Sentences belonging to the currently active tense (e.g., 3 examples for Past Simple)
+  const tenseSiblingLevels = useMemo(
+    () =>
+      LEVELS.map((lv, idx) => ({ lv, idx })).filter(
+        ({ lv }) => lv.tenseId === level.tenseId
+      ),
+    [level.tenseId]
+  );
+
   return (
     <div className="relative h-dvh w-full overflow-hidden bg-[#07090F] text-slate-100">
       <div
@@ -478,45 +489,64 @@ export function App() {
             </span>
           </div>
 
+          {/* Clean Current-Tense Phrase Switcher (Prev | 1 · 2 · 3 | Next) */}
           <nav
             aria-label="Выбор фразы"
-            className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-0.5"
+            className="flex min-w-0 flex-1 items-center justify-center gap-1"
           >
-            {LEVELS.map((lv, idx) => {
-              const lvTheme = TENSE_THEMES[lv.targetTense];
-              const isCurrent = idx === levelIdx;
-              const isDone = completedIds.includes(lv.id);
+            <button
+              type="button"
+              onClick={() => switchLevel((levelIdx - 1 + LEVELS.length) % LEVELS.length)}
+              aria-label="Предыдущая фраза"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/8 bg-white/[0.03] text-slate-400 transition hover:bg-white/10 hover:text-white active:scale-90 cursor-pointer"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
 
-              return (
-                <button
-                  key={lv.id}
-                  type="button"
-                  onClick={() => switchLevel(idx)}
-                  title={`${lv.number}. ${lv.ruPhrase}`}
-                  className={`flex h-7 min-w-[30px] items-center justify-center gap-0.5 rounded-lg border px-1.5 text-[11px] font-bold transition-all cursor-pointer ${
-                    isCurrent
-                      ? 'text-white'
-                      : 'border-white/8 bg-white/[0.03] text-slate-400 hover:bg-white/[0.08]'
-                  }`}
-                  style={
-                    isCurrent
-                      ? {
-                          borderColor: lvTheme.borderHex,
-                          backgroundColor: lvTheme.softBg,
-                          boxShadow: `0 0 12px ${lvTheme.glowRgba.replace('0.58', '0.32').replace('0.56', '0.32')}`,
-                        }
-                      : undefined
-                  }
-                >
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: lvTheme.colorHex }}
-                  />
-                  <span>{lv.number}</span>
-                  {isDone && <Check className="h-2.5 w-2.5 text-emerald-400" />}
-                </button>
-              );
-            })}
+            <div className="flex items-center gap-1">
+              {tenseSiblingLevels.map(({ lv, idx }, localIdx) => {
+                const isCurrent = idx === levelIdx;
+                const isDone = completedIds.includes(lv.id);
+                return (
+                  <button
+                    key={lv.id}
+                    type="button"
+                    onClick={() => switchLevel(idx)}
+                    title={lv.ruPhrase}
+                    className={`flex h-7 min-w-[32px] items-center justify-center gap-0.5 rounded-lg border px-2 text-[11px] font-bold transition-all cursor-pointer ${
+                      isCurrent
+                        ? 'text-white'
+                        : 'border-white/8 bg-white/[0.03] text-slate-400 hover:bg-white/[0.08]'
+                    }`}
+                    style={
+                      isCurrent
+                        ? {
+                            borderColor: theme.borderHex,
+                            backgroundColor: theme.softBg,
+                            boxShadow: `0 0 12px ${theme.glowRgba.replace('0.58', '0.32').replace('0.56', '0.32')}`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <span>{localIdx + 1}</span>
+                    {isDone && <Check className="h-2.5 w-2.5 text-emerald-400" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => switchLevel((levelIdx + 1) % LEVELS.length)}
+              aria-label="Следующая фраза"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/8 bg-white/[0.03] text-slate-400 transition hover:bg-white/10 hover:text-white active:scale-90 cursor-pointer"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+
+            <span className="ml-1 hidden sm:inline text-[10px] font-semibold text-slate-500">
+              {completedIds.length}/{LEVELS.length}
+            </span>
           </nav>
 
           <div className="flex items-center gap-1 shrink-0">
@@ -672,6 +702,7 @@ export function App() {
       <TenseMatrixModal
         open={tenseMatrixOpen}
         currentLevel={level}
+        completedIds={completedIds}
         onClose={() => setTenseMatrixOpen(false)}
         onSelectLevelIndex={switchLevel}
       />

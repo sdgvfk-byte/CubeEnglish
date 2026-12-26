@@ -48,16 +48,18 @@ function renderFaceContent(face: CubeFace | null, isEndStop: boolean, stopLabel?
     face.tense === 'continuous';
 
   const textSize =
-    face.text.length >= 9
-      ? 'text-[17px]'
-      : face.text.length >= 7
-        ? 'text-[20px]'
-        : 'text-[26px]';
+    face.text.length >= 12
+      ? 'text-[13px] leading-tight'
+      : face.text.length >= 9
+        ? 'text-[16px] leading-tight'
+        : face.text.length >= 7
+          ? 'text-[19px] leading-none'
+          : 'text-[25px] leading-none';
 
   return (
     <>
       <span
-        className={`font-display font-bold tracking-tight leading-none text-center ${textSize}`}
+        className={`font-display font-bold tracking-tight text-center ${textSize}`}
         style={{
           color: vis.text,
           textShadow: isColored

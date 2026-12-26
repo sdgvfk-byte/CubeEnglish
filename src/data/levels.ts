@@ -1,4 +1,4 @@
-import { FaceTense, LevelDef, PartOfSpeech, Tense } from '../types';
+import { FaceTense, LevelDef, PartOfSpeech, SlotDef, Tense } from '../types';
 import { buildLevelVocab } from './vocab';
 
 export interface TenseTheme {
@@ -208,9 +208,34 @@ export const POS_ORDER: PartOfSpeech[] = [
   'adverb',
 ];
 
+function sl(
+  id: string,
+  pos: PartOfSpeech,
+  shortLabel: string,
+  expectedCubeId: string,
+  expectedFaceText: string,
+  tenseCarrier = false
+): SlotDef {
+  return {
+    id,
+    pos,
+    label: POS_META[pos].labelRu,
+    shortLabel,
+    expectedCubeId,
+    expectedFaceText,
+    ...(tenseCarrier ? { tenseCarrier: true } : {}),
+  };
+}
+
+/**
+ * 36 diverse real-life sentences — 3 examples for EVERY SINGLE ONE of the 12 English Tenses!
+ */
 export const LEVELS: LevelDef[] = [
+  // ==============================================================
+  // 1. PAST SIMPLE (3 sentences: Question, Statement, Negative)
+  // ==============================================================
   {
-    id: 'level-1-past-q',
+    id: 'past-simple-1',
     number: 1,
     ruPhrase: 'Как вы услышали об этом месте?',
     targetTense: 'past',
@@ -221,116 +246,39 @@ export const LEVELS: LevelDef[] = [
     punctuation: '?',
     explanation:
       'Нижняя грань куба — прошедшее время (тянем снизу вверх ↑). В вопросе синий свет Past забирает вспомогательный глагол did, а hear остаётся в базовой форме.',
-    wordOrderFormula: 'Вопрос → Вспом. (did) → Кто → Глагол (V1) → Детали?',
+    wordOrderFormula: 'Вопрос → did → Кто → Глагол (V1) → Детали?',
     wordOrderLogic: [
       {
         step: '1. Вопросительное слово всегда первым (How)',
-        rule: 'В английском специальный вопрос начинается с вопросительного слова — оно сразу задаёт тему вопроса («Как?»).',
+        rule: 'В английском специальный вопрос начинается с вопросительного слова — оно сразу задаёт фокус («Как?»).',
       },
       {
-        step: '2. Инверсия: вспомогательный глагол ПЕРЕД «Кто?» (did you)',
-        rule: 'В отличие от русского, английский делает вопрос не интонацией, а порядком слов: помощник «did» выпрыгивает строго перед подлежащим «you».',
+        step: '2. Инверсия: помощник ПЕРЕД подлежащим (did you)',
+        rule: 'Английский показывает вопрос не интонацией, а перестановкой: вспомогательный глагол «did» всегда выпрыгивает перед «you».',
       },
       {
         step: '3. Правило одного времени (did + hear, не heard)',
-        rule: '«did» уже забрал на себя синий сигнал прошедшего времени. Поэтому основной глагол «hear» остаётся в чистой базовой форме V1.',
+        rule: '«did» уже забрал на себя синий сигнал прошедшего времени, поэтому основной глагол «hear» остаётся в чистой базе V1.',
       },
       {
-        step: '4. Детали строго после глагола (about this place)',
-        rule: 'Сначала связка-предлог («about» — о), затем указатель («this» — этом), и только в конце само существительное («place» — месте).',
+        step: '4. Хвост фразы: предлог → указатель → предмет',
+        rule: 'Детали всегда идут после глагола в строгой связке: about → this → place.',
       },
     ],
     slots: [
-      { id: 's1', pos: 'wh', label: 'Вопрос', shortLabel: 'Вопрос', expectedCubeId: 'wh_how', expectedFaceText: 'How' },
-      { id: 's2', pos: 'aux', label: 'Вспом. глагол', shortLabel: 'Вспом.', expectedCubeId: 'aux_do', expectedFaceText: 'did', tenseCarrier: true },
-      { id: 's3', pos: 'subject', label: 'Подлежащее', shortLabel: 'Кто?', expectedCubeId: 'subj_you', expectedFaceText: 'you' },
-      { id: 's4', pos: 'verb', label: 'Глагол', shortLabel: 'Глагол', expectedCubeId: 'verb_hear', expectedFaceText: 'hear' },
-      { id: 's5', pos: 'preposition', label: 'Предлог', shortLabel: 'Предлог', expectedCubeId: 'prep_about', expectedFaceText: 'about' },
-      { id: 's6', pos: 'determiner', label: 'Определитель', shortLabel: 'Этот', expectedCubeId: 'det_this', expectedFaceText: 'this' },
-      { id: 's7', pos: 'noun', label: 'Существительное', shortLabel: 'Предмет', expectedCubeId: 'noun_place', expectedFaceText: 'place' },
+      sl('s1', 'wh', 'Вопрос', 'wh_how', 'How'),
+      sl('s2', 'aux', 'Вспом.', 'aux_do', 'did', true),
+      sl('s3', 'subject', 'Кто?', 'subj_you', 'you'),
+      sl('s4', 'verb', 'Глагол', 'verb_hear', 'hear'),
+      sl('s5', 'preposition', 'Предлог', 'prep_about', 'about'),
+      sl('s6', 'determiner', 'Этот', 'det_this', 'this'),
+      sl('s7', 'noun', 'Предмет', 'noun_place', 'place'),
     ],
     cubes: buildLevelVocab(1),
   },
-
   {
-    id: 'level-2-present-q',
+    id: 'past-simple-2',
     number: 2,
-    ruPhrase: 'Почему ему нравится это место?',
-    targetTense: 'present',
-    tenseId: 'present_simple',
-    tenseNameEn: 'Present Simple',
-    tenseNameRu: 'Настоящее',
-    sentenceType: 'question',
-    punctuation: '?',
-    explanation:
-      'Внутри настоящего времени крутим кубик влево-вправо ← →: для he/she/it вместо do выбираем жёлтую форму does, а like остаётся в базе.',
-    wordOrderFormula: 'Вопрос → Вспом. (does) → Кто → Глагол (V1) → Объект?',
-    wordOrderLogic: [
-      {
-        step: '1. Русское «ему нравится» → английское «он любит» (he like)',
-        rule: 'В английском нет безличной конструкции «ему нравится». Тот, кто испытывает чувство, всегда становится активным подлежащим: «he» (он).',
-      },
-      {
-        step: '2. Помощник ПЕРЕД подлежащим (Why does he...)',
-        rule: 'Любой вопрос с глаголом действия в Present Simple требует помощника do/does перед «Кто?» — иначе фраза не считается вопросом.',
-      },
-      {
-        step: '3. «does» забирает окончание -s у глагола',
-        rule: 'Для he/she/it окончание -s уходит в помощник «does», поэтому «like» остаётся чистым (не «likes»).',
-      },
-    ],
-    slots: [
-      { id: 's1', pos: 'wh', label: 'Вопрос', shortLabel: 'Вопрос', expectedCubeId: 'wh_why', expectedFaceText: 'Why' },
-      { id: 's2', pos: 'aux', label: 'Вспом. глагол', shortLabel: 'Вспом.', expectedCubeId: 'aux_do', expectedFaceText: 'does', tenseCarrier: true },
-      { id: 's3', pos: 'subject', label: 'Подлежащее', shortLabel: 'Кто?', expectedCubeId: 'subj_he', expectedFaceText: 'he' },
-      { id: 's4', pos: 'verb', label: 'Глагол', shortLabel: 'Глагол', expectedCubeId: 'verb_like', expectedFaceText: 'like' },
-      { id: 's5', pos: 'determiner', label: 'Определитель', shortLabel: 'Этот', expectedCubeId: 'det_this', expectedFaceText: 'this' },
-      { id: 's6', pos: 'noun', label: 'Существительное', shortLabel: 'Предмет', expectedCubeId: 'noun_place', expectedFaceText: 'place' },
-    ],
-    cubes: buildLevelVocab(2),
-  },
-
-  {
-    id: 'level-3-future-q',
-    number: 3,
-    ruPhrase: 'Когда ты посетишь это место?',
-    targetTense: 'future',
-    tenseId: 'future_simple',
-    tenseNameEn: 'Future Simple',
-    tenseNameRu: 'Будущее',
-    sentenceType: 'question',
-    punctuation: '?',
-    explanation:
-      'Верхняя грань куба — будущее время (тянем сверху вниз ↓). Прокручиваем do сверху вниз до красной грани will, а visit остаётся в базовой форме.',
-    wordOrderFormula: 'Вопрос → will → Кто → Глагол (V1) → Объект?',
-    wordOrderLogic: [
-      {
-        step: '1. Единый каркас вопроса для всех времён',
-        rule: 'Заметь: порядок слотов точно такой же, как в Past и Present! Меняется только цвет и грань 2-го слота: did 🔵 / does 🟡 / will 🔴.',
-      },
-      {
-        step: '2. «will» перед подлежащим (When will you...)',
-        rule: 'В будущем времени роль вспомогательного глагола выполняет «will» — он одинаковый для всех лиц (I, you, he, we, they) и в вопросе стоит перед «Кто?».',
-      },
-      {
-        step: '3. После «will» всегда чистый глагол (visit)',
-        rule: '«will» уже дал красный сигнал будущего, поэтому к «visit» ничего не добавляется.',
-      },
-    ],
-    slots: [
-      { id: 's1', pos: 'wh', label: 'Вопрос', shortLabel: 'Вопрос', expectedCubeId: 'wh_when', expectedFaceText: 'When' },
-      { id: 's2', pos: 'aux', label: 'Вспом. глагол', shortLabel: 'Вспом.', expectedCubeId: 'aux_do', expectedFaceText: 'will', tenseCarrier: true },
-      { id: 's3', pos: 'subject', label: 'Подлежащее', shortLabel: 'Кто?', expectedCubeId: 'subj_you', expectedFaceText: 'you' },
-      { id: 's4', pos: 'verb', label: 'Глагол', shortLabel: 'Глагол', expectedCubeId: 'verb_visit', expectedFaceText: 'visit' },
-      { id: 's5', pos: 'determiner', label: 'Определитель', shortLabel: 'Этот', expectedCubeId: 'det_this', expectedFaceText: 'this' },
-      { id: 's6', pos: 'noun', label: 'Существительное', shortLabel: 'Предмет', expectedCubeId: 'noun_place', expectedFaceText: 'place' },
-    ],
-    cubes: buildLevelVocab(3),
-  },
-
-  {
-    id: 'level-4-past-stmt',
-    number: 4,
     ruPhrase: 'Я услышал об этом месте вчера',
     targetTense: 'past',
     tenseId: 'past_simple',
@@ -339,35 +287,100 @@ export const LEVELS: LevelDef[] = [
     sentenceType: 'statement',
     punctuation: '.',
     explanation:
-      'В утвердительной фразе нет вспомогательного did — поэтому открываем нижнюю синюю грань на самом глаголе hear (снизу вверх ↑ → heard)!',
+      'В утверждении нет вспомогательного did — поэтому синюю грань прошедшего открываем на самом глаголе hear (снизу вверх ↑ → heard).',
     wordOrderFormula: 'Кто → Глагол (V2) → О чём → Когда',
     wordOrderLogic: [
       {
         step: '1. Прямой порядок SVO: Кто + Действие (I heard)',
-        rule: 'В утверждении английский железно держит порядок: сначала «Кто» (I), сразу за ним «Что сделал» (heard). Помощник «did» здесь не нужен.',
+        rule: 'В утверждении сначала идёт «Кто» (I), а сразу за ним действие в прошедшей форме V2 (heard).',
       },
       {
-        step: '2. Время переходит на сам глагол (hear → heard)',
-        rule: 'Раз помощника нет, синий цвет прошедшего времени берёт на себя сам глагол, переходя во 2-ю форму (V2).',
-      },
-      {
-        step: '3. Слово времени «yesterday» уходит в самый конец',
-        rule: 'В русском можно сказать «Я вчера услышал», а в английском нельзя вклинивать «yesterday» между «I» и «heard» — время ставится в конец фразы.',
+        step: '2. Слово времени «yesterday» уходит в конец',
+        rule: 'В английском нельзя вклинивать «yesterday» между «I» и «heard» — время ставится в финале.',
       },
     ],
     slots: [
-      { id: 's1', pos: 'subject', label: 'Подлежащее', shortLabel: 'Кто?', expectedCubeId: 'subj_i', expectedFaceText: 'I' },
-      { id: 's2', pos: 'verb', label: 'Глагол', shortLabel: 'Глагол', expectedCubeId: 'verb_hear', expectedFaceText: 'heard', tenseCarrier: true },
-      { id: 's3', pos: 'preposition', label: 'Предлог', shortLabel: 'Предлог', expectedCubeId: 'prep_about', expectedFaceText: 'about' },
-      { id: 's4', pos: 'determiner', label: 'Определитель', shortLabel: 'Этот', expectedCubeId: 'det_this', expectedFaceText: 'this' },
-      { id: 's5', pos: 'noun', label: 'Существительное', shortLabel: 'Предмет', expectedCubeId: 'noun_place', expectedFaceText: 'place' },
-      { id: 's6', pos: 'adverb', label: 'Когда?', shortLabel: 'Когда', expectedCubeId: 'adv_yesterday', expectedFaceText: 'yesterday' },
+      sl('s1', 'subject', 'Кто?', 'subj_i', 'I'),
+      sl('s2', 'verb', 'Глагол', 'verb_hear', 'heard', true),
+      sl('s3', 'preposition', 'Предлог', 'prep_about', 'about'),
+      sl('s4', 'determiner', 'Этот', 'det_this', 'this'),
+      sl('s5', 'noun', 'Предмет', 'noun_place', 'place'),
+      sl('s6', 'adverb', 'Когда', 'adv_yesterday', 'yesterday'),
+    ],
+    cubes: buildLevelVocab(2),
+  },
+  {
+    id: 'past-simple-3',
+    number: 3,
+    ruPhrase: 'Они не знали об этом городе',
+    targetTense: 'past',
+    tenseId: 'past_simple',
+    tenseNameEn: 'Past Simple',
+    tenseNameRu: 'Прошедшее',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'В отрицании в прошлом «не» сливается с помощником в didn’t 🔵 (снизу вверх ↑ → вбок →), а глагол know остаётся в базовой форме.',
+    wordOrderFormula: "Кто → didn't → Глагол (V1) → О чём",
+    wordOrderLogic: [
+      {
+        step: "1. Отрицание строится через помощник (They didn't)",
+        rule: 'Нельзя сказать «They not knew». В английском отрицание всегда крепится к вспомогательному глаголу: did + not = didn’t.',
+      },
+      {
+        step: '2. После didn’t глагол возвращается в базу (know, не knew)',
+        rule: 'Как и в вопросе, «didn’t» уже забрал синий свет прошедшего времени — основной глагол остаётся в V1.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_they', 'They'),
+      sl('s2', 'aux', 'Вспом. −', 'aux_do', "didn't", true),
+      sl('s3', 'verb', 'Глагол', 'verb_know', 'know'),
+      sl('s4', 'preposition', 'Предлог', 'prep_about', 'about'),
+      sl('s5', 'determiner', 'Этот', 'det_this', 'this'),
+      sl('s6', 'noun', 'Предмет', 'noun_city', 'city'),
+    ],
+    cubes: buildLevelVocab(3),
+  },
+
+  // ==============================================================
+  // 2. PRESENT SIMPLE (3 sentences: Question 3rd, Habit, Negative)
+  // ==============================================================
+  {
+    id: 'present-simple-1',
+    number: 4,
+    ruPhrase: 'Почему ему нравится это место?',
+    targetTense: 'present',
+    tenseId: 'present_simple',
+    tenseNameEn: 'Present Simple',
+    tenseNameRu: 'Настоящее',
+    sentenceType: 'question',
+    punctuation: '?',
+    explanation:
+      'Внутри настоящего времени крутим кубик do влево-вправо ← → до жёлтой формы does (для he/she/it), а like остаётся в базе.',
+    wordOrderFormula: 'Вопрос → does → Кто → Глагол (V1) → Объект?',
+    wordOrderLogic: [
+      {
+        step: '1. «Ему нравится» → «он любит» (he like)',
+        rule: 'В английском нет безличного «ему нравится» — тот, кто чувствует, всегда становится подлежащим («he»).',
+      },
+      {
+        step: '2. «does» перед подлежащим и без -s у like',
+        rule: 'Окончание -s для 3-го лица уходит в помощник «does», а основной глагол «like» остаётся чистым.',
+      },
+    ],
+    slots: [
+      sl('s1', 'wh', 'Вопрос', 'wh_why', 'Why'),
+      sl('s2', 'aux', 'Вспом.', 'aux_do', 'does', true),
+      sl('s3', 'subject', 'Кто?', 'subj_he', 'he'),
+      sl('s4', 'verb', 'Глагол', 'verb_like', 'like'),
+      sl('s5', 'determiner', 'Этот', 'det_this', 'this'),
+      sl('s6', 'noun', 'Предмет', 'noun_place', 'place'),
     ],
     cubes: buildLevelVocab(4),
   },
-
   {
-    id: 'level-5-present-3rd',
+    id: 'present-simple-2',
     number: 5,
     ruPhrase: 'Она часто ходит в это кафе',
     targetTense: 'present',
@@ -377,36 +390,101 @@ export const LEVELS: LevelDef[] = [
     sentenceType: 'statement',
     punctuation: '.',
     explanation:
-      'Для She остаёмся в настоящем времени и крутим глагол go влево-вправо ← → до жёлтой формы goes!',
+      'Для She остаёмся в центре (настоящее) и крутим глагол go влево-вправо ← → до жёлтой формы goes. Наречие often стоит перед глаголом.',
     wordOrderFormula: 'Кто → Частота → Глагол (+s) → Куда',
     wordOrderLogic: [
       {
-        step: '1. Наречия частоты (often, always, never) стоят ПЕРЕД глаголом',
-        rule: 'В отличие от «yesterday» (в конце), слова регулярности вклиниваются прямо перед смысловым глаголом: «She often goes».',
+        step: '1. Слова частоты (often, always, never) стоят ПЕРЕД глаголом',
+        rule: 'Регулярность всегда прижимается к действию слева: «She often goes».',
       },
       {
-        step: '2. Окончание -s/-es для 3-го лица (She → goes)',
-        rule: 'В Present Simple для одного человека/предмета (he, she, it) в утверждении сам глагол получает жёлтую форму с -s/-es.',
-      },
-      {
-        step: '3. Направление движения всегда через предлог «to»',
-        rule: 'После глаголов движения (go) предлог «to» показывает направление «куда» (в это кафе → to this cafe).',
+        step: '2. Жёлтая грань +s/+es для She (goes)',
+        rule: 'В утверждении Present Simple с he/she/it сам глагол получает окончание -s/-es.',
       },
     ],
     slots: [
-      { id: 's1', pos: 'subject', label: 'Подлежащее', shortLabel: 'Кто?', expectedCubeId: 'subj_she', expectedFaceText: 'She' },
-      { id: 's2', pos: 'adverb', label: 'Как часто?', shortLabel: 'Частота', expectedCubeId: 'adv_often', expectedFaceText: 'often' },
-      { id: 's3', pos: 'verb', label: 'Глагол', shortLabel: 'Глагол', expectedCubeId: 'verb_go', expectedFaceText: 'goes', tenseCarrier: true },
-      { id: 's4', pos: 'preposition', label: 'Предлог', shortLabel: 'Куда', expectedCubeId: 'prep_to', expectedFaceText: 'to' },
-      { id: 's5', pos: 'determiner', label: 'Определитель', shortLabel: 'Это', expectedCubeId: 'det_this', expectedFaceText: 'this' },
-      { id: 's6', pos: 'noun', label: 'Существительное', shortLabel: 'Куда', expectedCubeId: 'noun_cafe', expectedFaceText: 'cafe' },
+      sl('s1', 'subject', 'Кто?', 'subj_she', 'She'),
+      sl('s2', 'adverb', 'Частота', 'adv_often', 'often'),
+      sl('s3', 'verb', 'Глагол', 'verb_go', 'goes', true),
+      sl('s4', 'preposition', 'Куда', 'prep_to', 'to'),
+      sl('s5', 'determiner', 'Это', 'det_this', 'this'),
+      sl('s6', 'noun', 'Предмет', 'noun_cafe', 'cafe'),
     ],
     cubes: buildLevelVocab(5),
   },
-
   {
-    id: 'level-6-future-stmt',
+    id: 'present-simple-3',
     number: 6,
+    ruPhrase: 'Он не работает в этом городе',
+    targetTense: 'present',
+    tenseId: 'present_simple',
+    tenseNameEn: 'Present Simple',
+    tenseNameRu: 'Настоящее',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Для отрицания с He в настоящем крутим do влево-вправо ← → до doesn’t 🟡, а глагол work остаётся без -s.',
+    wordOrderFormula: "Кто → doesn't → Глагол (V1) → Где",
+    wordOrderLogic: [
+      {
+        step: "1. Отрицание для He/She/It — doesn't",
+        rule: '«doesn’t» забирает и отрицание, и окончание -s для 3-го лица.',
+      },
+      {
+        step: '2. Основной глагол work остаётся в базе',
+        rule: 'Не говорим «doesn’t works» — после помощника всегда чистый глагол V1.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_he', 'He'),
+      sl('s2', 'aux', 'Вспом. −', 'aux_do', "doesn't", true),
+      sl('s3', 'verb', 'Глагол', 'verb_work', 'work'),
+      sl('s4', 'preposition', 'Где', 'prep_in', 'in'),
+      sl('s5', 'determiner', 'Этом', 'det_this', 'this'),
+      sl('s6', 'noun', 'Предмет', 'noun_city', 'city'),
+    ],
+    cubes: buildLevelVocab(6),
+  },
+
+  // ==============================================================
+  // 3. FUTURE SIMPLE (3 sentences: Question, Statement, Negative)
+  // ==============================================================
+  {
+    id: 'future-simple-1',
+    number: 7,
+    ruPhrase: 'Когда ты посетишь это место?',
+    targetTense: 'future',
+    tenseId: 'future_simple',
+    tenseNameEn: 'Future Simple',
+    tenseNameRu: 'Будущее',
+    sentenceType: 'question',
+    punctuation: '?',
+    explanation:
+      'Верхняя грань куба — будущее время (тянем сверху вниз ↓). Прокручиваем do до красной грани will 🔴, а visit остаётся в базе.',
+    wordOrderFormula: 'Вопрос → will → Кто → Глагол (V1) → Объект?',
+    wordOrderLogic: [
+      {
+        step: '1. Тот же каркас вопроса: Вопрос → Вспом. → Кто → Глагол',
+        rule: 'В Future Simple роль 2-го слота занимает «will» — он одинаков для всех лиц.',
+      },
+      {
+        step: '2. После will всегда чистая форма V1 (visit)',
+        rule: '«will» уже дал красный сигнал будущего времени.',
+      },
+    ],
+    slots: [
+      sl('s1', 'wh', 'Вопрос', 'wh_when', 'When'),
+      sl('s2', 'aux', 'Вспом.', 'aux_do', 'will', true),
+      sl('s3', 'subject', 'Кто?', 'subj_you', 'you'),
+      sl('s4', 'verb', 'Глагол', 'verb_visit', 'visit'),
+      sl('s5', 'determiner', 'Этот', 'det_this', 'this'),
+      sl('s6', 'noun', 'Предмет', 'noun_place', 'place'),
+    ],
+    cubes: buildLevelVocab(7),
+  },
+  {
+    id: 'future-simple-2',
+    number: 8,
     ruPhrase: 'Мы увидим этот город завтра',
     targetTense: 'future',
     tenseId: 'future_simple',
@@ -415,169 +493,996 @@ export const LEVELS: LevelDef[] = [
     sentenceType: 'statement',
     punctuation: '.',
     explanation:
-      'В будущем времени красный свет Future держит will (верхняя грань do, сверху вниз ↓), а основной глагол see остаётся в базовой форме.',
+      'В утверждении will 🔴 стоит ПОСЛЕ подлежащего (We will), а основной глагол see остаётся в базовой форме.',
     wordOrderFormula: 'Кто → will → Глагол (V1) → Объект → Когда',
     wordOrderLogic: [
       {
-        step: '1. В утверждении «will» стоит ПОСЛЕ подлежащего (We will)',
-        rule: 'Сравни с вопросом: в вопросе «will you», а в утверждении прямой порядок — «We will». Именно эта перестановка отличает вопрос от утверждения.',
+        step: '1. В утверждении прямой порядок: We will (не will we)',
+        rule: 'Перестановка «We will» ↔ «Will we» — главный переключатель между утверждением и вопросом.',
       },
       {
-        step: '2. Основной глагол всегда чистый (see)',
-        rule: '«will» забирает будущее время на себя, поэтому глагол «see» остаётся в базовой форме V1.',
-      },
-      {
-        step: '3. «tomorrow» ставится в конец фразы',
-        rule: 'Сначала главное ядро (Кто + действие + объект: We will see this city), и в финале — когда (tomorrow).',
+        step: '2. «tomorrow» ставится в конец фразы',
+        rule: 'Сначала ядро (We will see this city), затем время (tomorrow).',
       },
     ],
     slots: [
-      { id: 's1', pos: 'subject', label: 'Подлежащее', shortLabel: 'Кто?', expectedCubeId: 'subj_we', expectedFaceText: 'We' },
-      { id: 's2', pos: 'aux', label: 'Вспом. глагол', shortLabel: 'Вспом.', expectedCubeId: 'aux_do', expectedFaceText: 'will', tenseCarrier: true },
-      { id: 's3', pos: 'verb', label: 'Глагол', shortLabel: 'Глагол', expectedCubeId: 'verb_see', expectedFaceText: 'see' },
-      { id: 's4', pos: 'determiner', label: 'Определитель', shortLabel: 'Этот', expectedCubeId: 'det_this', expectedFaceText: 'this' },
-      { id: 's5', pos: 'noun', label: 'Существительное', shortLabel: 'Предмет', expectedCubeId: 'noun_city', expectedFaceText: 'city' },
-      { id: 's6', pos: 'adverb', label: 'Когда?', shortLabel: 'Когда', expectedCubeId: 'adv_tomorrow', expectedFaceText: 'tomorrow' },
-    ],
-    cubes: buildLevelVocab(6),
-  },
-
-  {
-    id: 'level-7-present-cont',
-    number: 7,
-    ruPhrase: 'Она сейчас читает эту книгу',
-    targetTense: 'present',
-    tenseId: 'present_continuous',
-    tenseNameEn: 'Present Cont.',
-    tenseNameRu: 'Настоящее · Процесс',
-    sentenceType: 'statement',
-    punctuation: '.',
-    explanation:
-      'Процесс прямо сейчас строится связкой be (is 🟡) + глагол с -ing (reading). Слово «now» в английском уходит в конец фразы.',
-    wordOrderFormula: 'Кто → be (am/is/are) → Глагол-ing → Объект → Когда',
-    wordOrderLogic: [
-      {
-        step: '1. Continuous = «быть в процессе» (is + reading)',
-        rule: 'Буквально англичане говорят: «Она ЕСТЬ читающая эту книгу». Поэтому сразу после «She» обязательно ставится кубик «be» в форме «is» 🟡.',
-      },
-      {
-        step: '2. Основной глагол берёт форму -ing (reading)',
-        rule: 'Окончание -ing превращает действие в живой процесс («читающая прямо сейчас»). В кубике read его выбираем свайпом влево-вправо ← →.',
-      },
-      {
-        step: '3. «now» стоит в конце, не в середине',
-        rule: 'По-русски мы говорим «Она сейчас читает», но в английском «She is reading» нельзя разрывать словом «now» — оно идёт в конец.',
-      },
-    ],
-    slots: [
-      { id: 's1', pos: 'subject', label: 'Подлежащее', shortLabel: 'Кто?', expectedCubeId: 'subj_she', expectedFaceText: 'She' },
-      { id: 's2', pos: 'aux', label: 'Глагол be', shortLabel: 'Вспом.', expectedCubeId: 'aux_be', expectedFaceText: 'is', tenseCarrier: true },
-      { id: 's3', pos: 'verb', label: 'Глагол-ing', shortLabel: 'Глагол', expectedCubeId: 'verb_read', expectedFaceText: 'reading' },
-      { id: 's4', pos: 'determiner', label: 'Определитель', shortLabel: 'Эту', expectedCubeId: 'det_this', expectedFaceText: 'this' },
-      { id: 's5', pos: 'noun', label: 'Существительное', shortLabel: 'Предмет', expectedCubeId: 'noun_book', expectedFaceText: 'book' },
-      { id: 's6', pos: 'adverb', label: 'Когда?', shortLabel: 'Когда', expectedCubeId: 'adv_now', expectedFaceText: 'now' },
-    ],
-    cubes: buildLevelVocab(7),
-  },
-
-  {
-    id: 'level-8-past-cont',
-    number: 8,
-    ruPhrase: 'Они работали в этом кафе вчера',
-    targetTense: 'past',
-    tenseId: 'past_continuous',
-    tenseNameEn: 'Past Cont.',
-    tenseNameRu: 'Прошедшее · Процесс',
-    sentenceType: 'statement',
-    punctuation: '.',
-    explanation:
-      'Чтобы показать длительный процесс в прошлом, берём синий «be» (were 🔵) + глагол с -ing (working). Место (in this cafe) всегда идёт ДО времени (yesterday).',
-    wordOrderFormula: 'Кто → was/were → Глагол-ing → Где → Когда',
-    wordOrderLogic: [
-      {
-        step: '1. Время держит «be» в прошедшем (They were 🔵)',
-        rule: 'В Past Continuous синий свет прошедшего несёт «be» (was для ед.ч., were для мн.ч.), а сам глагол остаётся в процессе «working».',
-      },
-      {
-        step: '2. Золотое правило хвоста: ГДЕ → КОГДА',
-        rule: 'Когда в конце фразы есть и место, и время, в английском место ВСЕГДА идёт первым («in this cafe»), а время — самым последним («yesterday»).',
-      },
-    ],
-    slots: [
-      { id: 's1', pos: 'subject', label: 'Подлежащее', shortLabel: 'Кто?', expectedCubeId: 'subj_they', expectedFaceText: 'They' },
-      { id: 's2', pos: 'aux', label: 'Глагол be', shortLabel: 'Вспом.', expectedCubeId: 'aux_be', expectedFaceText: 'were', tenseCarrier: true },
-      { id: 's3', pos: 'verb', label: 'Глагол-ing', shortLabel: 'Глагол', expectedCubeId: 'verb_work', expectedFaceText: 'working' },
-      { id: 's4', pos: 'preposition', label: 'Предлог', shortLabel: 'Где', expectedCubeId: 'prep_in', expectedFaceText: 'in' },
-      { id: 's5', pos: 'determiner', label: 'Определитель', shortLabel: 'Этом', expectedCubeId: 'det_this', expectedFaceText: 'this' },
-      { id: 's6', pos: 'noun', label: 'Существительное', shortLabel: 'Место', expectedCubeId: 'noun_cafe', expectedFaceText: 'cafe' },
-      { id: 's7', pos: 'adverb', label: 'Когда?', shortLabel: 'Когда', expectedCubeId: 'adv_yesterday', expectedFaceText: 'yesterday' },
+      sl('s1', 'subject', 'Кто?', 'subj_we', 'We'),
+      sl('s2', 'aux', 'Вспом.', 'aux_do', 'will', true),
+      sl('s3', 'verb', 'Глагол', 'verb_see', 'see'),
+      sl('s4', 'determiner', 'Этот', 'det_this', 'this'),
+      sl('s5', 'noun', 'Предмет', 'noun_city', 'city'),
+      sl('s6', 'adverb', 'Когда', 'adv_tomorrow', 'tomorrow'),
     ],
     cubes: buildLevelVocab(8),
   },
-
   {
-    id: 'level-9-present-perf',
+    id: 'future-simple-3',
     number: 9,
-    ruPhrase: 'Мы видели этот фильм',
-    targetTense: 'present',
-    tenseId: 'present_perfect',
-    tenseNameEn: 'Present Perfect',
-    tenseNameRu: 'Настоящее · Опыт',
+    ruPhrase: 'Они не купят этот дом завтра',
+    targetTense: 'future',
+    tenseId: 'future_simple',
+    tenseNameEn: 'Future Simple',
+    tenseNameRu: 'Будущее',
     sentenceType: 'statement',
     punctuation: '.',
     explanation:
-      'Present Perfect — это результат/опыт к настоящему моменту: жёлтый помощник «have» + 3-я форма глагола V3 (see → вниз в прошлое → вбок до «seen»).',
-    wordOrderFormula: 'Кто → have/has → Глагол (V3) → Объект',
+      'Отрицание в будущем — won’t 🔴 (will + not): открой верхнюю красную грань на do (сверху вниз ↓) и сдвинь вбок → до won’t.',
+    wordOrderFormula: "Кто → won't → Глагол (V1) → Объект → Когда",
     wordOrderLogic: [
       {
-        step: '1. Дословная логика: «Мы ИМЕЕМ увиденным этот фильм»',
-        rule: 'Помощник «have» 🟡 связывает прошлый опыт с настоящим моментом (важен сам факт опыта, а не точная дата).',
+        step: "1. Будущее отрицание: will + not = won't",
+        rule: '«won’t» стоит сразу после подлежащего и забирает на себя красный свет будущего.',
       },
       {
-        step: '2. Основной глагол в 3-й форме V3 (seen, не saw)',
-        rule: 'После «have/has» всегда стоит 3-я форма глагола (причастие «увиденный»): у кубика «see» открой прошлое ↓ (saw) и поверни вбок → (seen).',
+        step: '2. Основной глагол buy остаётся в базе',
+        rule: 'Вся конструкция симметрична утверждению: We will see / They won’t buy.',
       },
     ],
     slots: [
-      { id: 's1', pos: 'subject', label: 'Подлежащее', shortLabel: 'Кто?', expectedCubeId: 'subj_we', expectedFaceText: 'We' },
-      { id: 's2', pos: 'aux', label: 'Глагол have', shortLabel: 'Вспом.', expectedCubeId: 'aux_have', expectedFaceText: 'have', tenseCarrier: true },
-      { id: 's3', pos: 'verb', label: 'Глагол V3', shortLabel: 'Глагол', expectedCubeId: 'verb_see', expectedFaceText: 'seen' },
-      { id: 's4', pos: 'determiner', label: 'Определитель', shortLabel: 'Этот', expectedCubeId: 'det_this', expectedFaceText: 'this' },
-      { id: 's5', pos: 'noun', label: 'Существительное', shortLabel: 'Предмет', expectedCubeId: 'noun_movie', expectedFaceText: 'movie' },
+      sl('s1', 'subject', 'Кто?', 'subj_they', 'They'),
+      sl('s2', 'aux', 'Вспом. −', 'aux_do', "won't", true),
+      sl('s3', 'verb', 'Глагол', 'verb_buy', 'buy'),
+      sl('s4', 'determiner', 'Этот', 'det_this', 'this'),
+      sl('s5', 'noun', 'Предмет', 'noun_house', 'house'),
+      sl('s6', 'adverb', 'Когда', 'adv_tomorrow', 'tomorrow'),
     ],
     cubes: buildLevelVocab(9),
   },
 
+  // ==============================================================
+  // 4. PRESENT CONTINUOUS (3 sentences: Now, Question, Temporary)
+  // ==============================================================
   {
-    id: 'level-10-future-cont',
+    id: 'present-cont-1',
     number: 10,
+    ruPhrase: 'Она сейчас читает эту книгу',
+    targetTense: 'present',
+    tenseId: 'present_continuous',
+    tenseNameEn: 'Present Cont.',
+    tenseNameRu: 'Наст. · Процесс',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Процесс прямо сейчас = жёлтый be (is 🟡) + глагол-ing (reading). Слово now уходит в конец фразы.',
+    wordOrderFormula: 'Кто → am/is/are → Глагол-ing → Объект → Когда',
+    wordOrderLogic: [
+      {
+        step: '1. Continuous = «быть в процессе» (She is reading)',
+        rule: 'Англичане буквально говорят «Она ЕСТЬ читающая». Помощник «be» обязателен, и для She это «is».',
+      },
+      {
+        step: '2. «now» стоит в самом конце, не разрывая глагол',
+        rule: 'В русском «Она сейчас читает», а в английском связка «She is reading» неделима — «now» идёт в конец.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_she', 'She'),
+      sl('s2', 'aux', 'Глагол be', 'aux_be', 'is', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_read', 'reading'),
+      sl('s4', 'determiner', 'Эту', 'det_this', 'this'),
+      sl('s5', 'noun', 'Предмет', 'noun_book', 'book'),
+      sl('s6', 'adverb', 'Когда', 'adv_now', 'now'),
+    ],
+    cubes: buildLevelVocab(10),
+  },
+  {
+    id: 'present-cont-2',
+    number: 11,
+    ruPhrase: 'Что ты сейчас смотришь?',
+    targetTense: 'present',
+    tenseId: 'present_continuous',
+    tenseNameEn: 'Present Cont.',
+    tenseNameRu: 'Наст. · Процесс',
+    sentenceType: 'question',
+    punctuation: '?',
+    explanation:
+      'В вопросе в Continuous глагол be (are 🟡) сам выпрыгивает перед подлежащим you (What are you watching now?).',
+    wordOrderFormula: 'Вопрос → am/is/are → Кто → Глагол-ing → Когда?',
+    wordOrderLogic: [
+      {
+        step: '1. «be» сам делает вопрос — «do» здесь не нужен!',
+        rule: 'Когда в предложении уже есть «am/is/are», он сам перескакивает перед подлежащим: What are you...',
+      },
+      {
+        step: '2. Форма -ing остаётся на месте после «you»',
+        rule: 'Выпрыгивает только «are», а «watching» остаётся после подлежащего.',
+      },
+    ],
+    slots: [
+      sl('s1', 'wh', 'Вопрос', 'wh_what', 'What'),
+      sl('s2', 'aux', 'Глагол be', 'aux_be', 'are', true),
+      sl('s3', 'subject', 'Кто?', 'subj_you', 'you'),
+      sl('s4', 'verb', 'Глагол-ing', 'verb_watch', 'watching'),
+      sl('s5', 'adverb', 'Когда', 'adv_now', 'now'),
+    ],
+    cubes: buildLevelVocab(11),
+  },
+  {
+    id: 'present-cont-3',
+    number: 12,
+    ruPhrase: 'Мы сейчас живём в этом городе',
+    targetTense: 'present',
+    tenseId: 'present_continuous',
+    tenseNameEn: 'Present Cont.',
+    tenseNameRu: 'Наст. · Процесс',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Временная ситуация вокруг настоящего момента тоже передаётся через Present Continuous: We are living in this city now.',
+    wordOrderFormula: 'Кто → are → Глагол-ing → Где → Когда',
+    wordOrderLogic: [
+      {
+        step: '1. Для «We» берём «are» 🟡 + «living»',
+        rule: 'Present Continuous описывает не только секунду речи, но и временный период («пока живём здесь»).',
+      },
+      {
+        step: '2. Место (in this city) идёт перед временем (now)',
+        rule: 'Строгий хвост английской фразы: сначала Где, потом Когда.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_we', 'We'),
+      sl('s2', 'aux', 'Глагол be', 'aux_be', 'are', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_live', 'living'),
+      sl('s4', 'preposition', 'Где', 'prep_in', 'in'),
+      sl('s5', 'determiner', 'Этом', 'det_this', 'this'),
+      sl('s6', 'noun', 'Предмет', 'noun_city', 'city'),
+      sl('s7', 'adverb', 'Когда', 'adv_now', 'now'),
+    ],
+    cubes: buildLevelVocab(12),
+  },
+
+  // ==============================================================
+  // 5. PAST CONTINUOUS (3 sentences: Plural, Singular, Question)
+  // ==============================================================
+  {
+    id: 'past-cont-1',
+    number: 13,
+    ruPhrase: 'Они работали в этом кафе вчера',
+    targetTense: 'past',
+    tenseId: 'past_continuous',
+    tenseNameEn: 'Past Cont.',
+    tenseNameRu: 'Прош. · Процесс',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Длительный процесс в прошлом: синий be (were 🔵, тянем снизу вверх ↑) + working. Место (in this cafe) идёт до времени (yesterday).',
+    wordOrderFormula: 'Кто → was/were → Глагол-ing → Где → Когда',
+    wordOrderLogic: [
+      {
+        step: '1. Прошлое держит «were» 🔵 (для They/We/You)',
+        rule: 'Синий цвет прошедшего времени забирает «be», а смысловой глагол всегда остаётся с -ing.',
+      },
+      {
+        step: '2. Порядок хвоста: ГДЕ (in this cafe) → КОГДА (yesterday)',
+        rule: 'Место в английском всегда предшествует времени.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_they', 'They'),
+      sl('s2', 'aux', 'Глагол be', 'aux_be', 'were', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_work', 'working'),
+      sl('s4', 'preposition', 'Где', 'prep_in', 'in'),
+      sl('s5', 'determiner', 'Этом', 'det_this', 'this'),
+      sl('s6', 'noun', 'Место', 'noun_cafe', 'cafe'),
+      sl('s7', 'adverb', 'Когда', 'adv_yesterday', 'yesterday'),
+    ],
+    cubes: buildLevelVocab(13),
+  },
+  {
+    id: 'past-cont-2',
+    number: 14,
+    ruPhrase: 'Я ждал моего друга вчера',
+    targetTense: 'past',
+    tenseId: 'past_continuous',
+    tenseNameEn: 'Past Cont.',
+    tenseNameRu: 'Прош. · Процесс',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Для «I» в Past Continuous крутим be снизу вверх ↑ (were) и вбок → до was 🔵. После wait в английском обязательно идёт предлог for!',
+    wordOrderFormula: 'Кто → was → waiting → for → Кого → Когда',
+    wordOrderLogic: [
+      {
+        step: '1. Для единственного числа (I/he/she) — «was» 🔵',
+        rule: 'Внутри синего прошедшего на кубике «be» сдвигаем вбок: were ↔ was.',
+      },
+      {
+        step: '2. Глагол «wait» требует предлог «for»',
+        rule: 'По-русски «ждать друга» без предлога, но в английском всегда «wait FOR someone».',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_i', 'I'),
+      sl('s2', 'aux', 'Глагол be', 'aux_be', 'was', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_wait', 'waiting'),
+      sl('s4', 'preposition', 'Предлог', 'prep_for', 'for'),
+      sl('s5', 'determiner', 'Моего', 'det_my', 'my'),
+      sl('s6', 'noun', 'Кого', 'noun_friend', 'friend'),
+      sl('s7', 'adverb', 'Когда', 'adv_yesterday', 'yesterday'),
+    ],
+    cubes: buildLevelVocab(14),
+  },
+  {
+    id: 'past-cont-3',
+    number: 15,
+    ruPhrase: 'Что он смотрел вчера?',
+    targetTense: 'past',
+    tenseId: 'past_continuous',
+    tenseNameEn: 'Past Cont.',
+    tenseNameRu: 'Прош. · Процесс',
+    sentenceType: 'question',
+    punctuation: '?',
+    explanation:
+      'Вопрос о процессе в прошлом: синий was 🔵 встаёт сразу после What перед подлежащим he (What was he watching yesterday?).',
+    wordOrderFormula: 'Вопрос → was/were → Кто → Глагол-ing → Когда?',
+    wordOrderLogic: [
+      {
+        step: '1. Инверсия с «was» перед «he» (What was he...)',
+        rule: 'Как и в Present Continuous, глагол «be» сам формирует вопрос, прыгая перед подлежащим.',
+      },
+      {
+        step: '2. «watching» передаёт именно процесс просмотра',
+        rule: 'Мы спрашиваем, что было на экране в тот момент вчера.',
+      },
+    ],
+    slots: [
+      sl('s1', 'wh', 'Вопрос', 'wh_what', 'What'),
+      sl('s2', 'aux', 'Глагол be', 'aux_be', 'was', true),
+      sl('s3', 'subject', 'Кто?', 'subj_he', 'he'),
+      sl('s4', 'verb', 'Глагол-ing', 'verb_watch', 'watching'),
+      sl('s5', 'adverb', 'Когда', 'adv_yesterday', 'yesterday'),
+    ],
+    cubes: buildLevelVocab(15),
+  },
+
+  // ==============================================================
+  // 6. FUTURE CONTINUOUS (3 sentences)
+  // ==============================================================
+  {
+    id: 'future-cont-1',
+    number: 16,
     ruPhrase: 'Мы будем работать здесь завтра',
     targetTense: 'future',
     tenseId: 'future_continuous',
     tenseNameEn: 'Future Cont.',
-    tenseNameRu: 'Будущее · Процесс',
+    tenseNameRu: 'Буд. · Процесс',
     sentenceType: 'statement',
     punctuation: '.',
     explanation:
-      'Процесс в будущем: у кубика «be» открываем верхнюю красную грань «will be» 🔴, а у «work» — форму процесса «working». Место (here) идёт перед временем (tomorrow).',
+      'Процесс в будущем: у кубика «be» открываем верхнюю красную грань «will be» 🔴 (сверху вниз ↓) + working. Место (here) перед временем (tomorrow).',
     wordOrderFormula: 'Кто → will be → Глагол-ing → Где → Когда',
     wordOrderLogic: [
       {
         step: '1. Связка будущего процесса: will be 🔴 + working',
-        rule: '«will be» берёт красный сигнал будущего и задаёт состояние процесса, а «working» называет само действие.',
+        rule: '«will be» одинаково для всех лиц — не нужно менять на is/are!',
       },
       {
-        step: '2. Порядок обстоятельств: ГДЕ (here) → КОГДА (tomorrow)',
-        rule: 'В английском «here tomorrow» звучит естественно, а «tomorrow here» — ошибочно. Запомни формулу: Место → Время.',
+        step: '2. Строгий порядок: ГДЕ (here) → КОГДА (tomorrow)',
+        rule: 'В английском «here tomorrow» естественно, а «tomorrow here» — ошибка порядка слов.',
       },
     ],
     slots: [
-      { id: 's1', pos: 'subject', label: 'Подлежащее', shortLabel: 'Кто?', expectedCubeId: 'subj_we', expectedFaceText: 'We' },
-      { id: 's2', pos: 'aux', label: 'Глагол be', shortLabel: 'Вспом.', expectedCubeId: 'aux_be', expectedFaceText: 'will be', tenseCarrier: true },
-      { id: 's3', pos: 'verb', label: 'Глагол-ing', shortLabel: 'Глагол', expectedCubeId: 'verb_work', expectedFaceText: 'working' },
-      { id: 's4', pos: 'adverb', label: 'Где?', shortLabel: 'Где', expectedCubeId: 'adv_here', expectedFaceText: 'here' },
-      { id: 's5', pos: 'adverb', label: 'Когда?', shortLabel: 'Когда', expectedCubeId: 'adv_tomorrow', expectedFaceText: 'tomorrow' },
+      sl('s1', 'subject', 'Кто?', 'subj_we', 'We'),
+      sl('s2', 'aux', 'Глагол be', 'aux_be', 'will be', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_work', 'working'),
+      sl('s4', 'adverb', 'Где', 'adv_here', 'here'),
+      sl('s5', 'adverb', 'Когда', 'adv_tomorrow', 'tomorrow'),
     ],
-    cubes: buildLevelVocab(10),
+    cubes: buildLevelVocab(16),
+  },
+  {
+    id: 'future-cont-2',
+    number: 17,
+    ruPhrase: 'Она будет читать эту книгу позже',
+    targetTense: 'future',
+    tenseId: 'future_continuous',
+    tenseNameEn: 'Future Cont.',
+    tenseNameRu: 'Буд. · Процесс',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Для любого лица (I, She, They) Future Continuous строится одинаково: will be 🔴 + глагол-ing (reading).',
+    wordOrderFormula: 'Кто → will be → Глагол-ing → Объект → Когда',
+    wordOrderLogic: [
+      {
+        step: '1. «She will be» — никаких изменений для 3-го лица',
+        rule: 'В будущем времени форма «will be» универсальна для всех подлежащих.',
+      },
+      {
+        step: '2. Объект (this book) перед временем (later)',
+        rule: 'Сначала «что читает» (this book), и в конце «когда» (later).',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_she', 'She'),
+      sl('s2', 'aux', 'Глагол be', 'aux_be', 'will be', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_read', 'reading'),
+      sl('s4', 'determiner', 'Эту', 'det_this', 'this'),
+      sl('s5', 'noun', 'Предмет', 'noun_book', 'book'),
+      sl('s6', 'adverb', 'Когда', 'adv_later', 'later'),
+    ],
+    cubes: buildLevelVocab(17),
+  },
+  {
+    id: 'future-cont-3',
+    number: 18,
+    ruPhrase: 'Они будут жить в этом доме скоро',
+    targetTense: 'future',
+    tenseId: 'future_continuous',
+    tenseNameEn: 'Future Cont.',
+    tenseNameRu: 'Буд. · Процесс',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Красный will be 🔴 + living + место (in this house) + время (soon).',
+    wordOrderFormula: 'Кто → will be → living → Где → Когда',
+    wordOrderLogic: [
+      {
+        step: '1. Процесс проживания в будущем (will be living)',
+        rule: 'Подчёркивает, что уже скоро они окажутся в процессе жизни в новом доме.',
+      },
+      {
+        step: '2. Где → Когда (in this house soon)',
+        rule: 'Сначала предлог + указатель + дом, затем «soon» в самом конце.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_they', 'They'),
+      sl('s2', 'aux', 'Глагол be', 'aux_be', 'will be', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_live', 'living'),
+      sl('s4', 'preposition', 'Где', 'prep_in', 'in'),
+      sl('s5', 'determiner', 'Этом', 'det_this', 'this'),
+      sl('s6', 'noun', 'Предмет', 'noun_house', 'house'),
+      sl('s7', 'adverb', 'Когда', 'adv_soon', 'soon'),
+    ],
+    cubes: buildLevelVocab(18),
+  },
+
+  // ==============================================================
+  // 7. PRESENT PERFECT (3 sentences: Experience, Already 3rd, Question)
+  // ==============================================================
+  {
+    id: 'present-perf-1',
+    number: 19,
+    ruPhrase: 'Мы видели этот фильм',
+    targetTense: 'present',
+    tenseId: 'present_perfect',
+    tenseNameEn: 'Present Perfect',
+    tenseNameRu: 'Наст. · Опыт',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Опыт к настоящему моменту: жёлтый have 🟡 + 3-я форма глагола V3 (у «see» открой прошлое снизу вверх ↑ → сдвинь вбок до seen).',
+    wordOrderFormula: 'Кто → have/has → Глагол (V3) → Объект',
+    wordOrderLogic: [
+      {
+        step: '1. Логика: «Мы ИМЕЕМ увиденным этот фильм» (We have seen)',
+        rule: 'Когда важен сам жизненный опыт СЕЙЧАС (без точной даты), используется жёлтый «have» + V3.',
+      },
+      {
+        step: '2. Именно 3-я форма V3 (seen, не saw)',
+        rule: 'У неправильных глаголов после have/has всегда стоит 3-я форма причастия.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_we', 'We'),
+      sl('s2', 'aux', 'Глагол have', 'aux_have', 'have', true),
+      sl('s3', 'verb', 'Глагол V3', 'verb_see', 'seen'),
+      sl('s4', 'determiner', 'Этот', 'det_this', 'this'),
+      sl('s5', 'noun', 'Предмет', 'noun_movie', 'movie'),
+    ],
+    cubes: buildLevelVocab(19),
+  },
+  {
+    id: 'present-perf-2',
+    number: 20,
+    ruPhrase: 'Она уже закончила этот проект',
+    targetTense: 'present',
+    tenseId: 'present_perfect',
+    tenseNameEn: 'Present Perfect',
+    tenseNameRu: 'Наст. · Результат',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Для She крутим have вбок → has 🟡. Слово «already» (уже) всегда вклинивается МЕЖДУ has и главным глаголом (finished)!',
+    wordOrderFormula: 'Кто → has → already → Глагол (V3) → Объект',
+    wordOrderLogic: [
+      {
+        step: '1. «already» стоит МЕЖДУ помощником и глаголом',
+        rule: 'В Perfect слова «already», «just», «never», «ever» вставляются прямо внутрь связки: She has ALREADY finished.',
+      },
+      {
+        step: '2. Для She форма помощника — has 🟡',
+        rule: 'has + finished подчёркивает готовый результат прямо сейчас.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_she', 'She'),
+      sl('s2', 'aux', 'Глагол have', 'aux_have', 'has', true),
+      sl('s3', 'adverb', 'Уже', 'adv_already', 'already'),
+      sl('s4', 'verb', 'Глагол V3', 'verb_finish', 'finished'),
+      sl('s5', 'determiner', 'Этот', 'det_this', 'this'),
+      sl('s6', 'noun', 'Предмет', 'noun_project', 'project'),
+    ],
+    cubes: buildLevelVocab(20),
+  },
+  {
+    id: 'present-perf-3',
+    number: 21,
+    ruPhrase: 'Ты когда-нибудь посещал этот музей?',
+    targetTense: 'present',
+    tenseId: 'present_perfect',
+    tenseNameEn: 'Present Perfect',
+    tenseNameRu: 'Наст. · Вопрос',
+    sentenceType: 'question',
+    punctuation: '?',
+    explanation:
+      'В вопросе об опыте «Have» 🟡 сам выпрыгивает на самое 1-е место перед «you», а «ever» (когда-либо) стоит прямо перед V3 (visited)!',
+    wordOrderFormula: 'Have/Has → Кто → ever → Глагол (V3) → Объект?',
+    wordOrderLogic: [
+      {
+        step: '1. Общий вопрос (Да/Нет) начинается прямо с «Have»',
+        rule: 'Когда нет слова «Как/Где/Почему», вспомогательный «Have» сам открывает предложение.',
+      },
+      {
+        step: '2. «ever» стоит перед основным глаголом (you ever visited)',
+        rule: 'Классическая формула вопроса о жизненном опыте: Have you ever + V3?',
+      },
+    ],
+    slots: [
+      sl('s1', 'aux', 'Глагол have', 'aux_have', 'have', true),
+      sl('s2', 'subject', 'Кто?', 'subj_you', 'you'),
+      sl('s3', 'adverb', 'Когда-либо', 'adv_ever', 'ever'),
+      sl('s4', 'verb', 'Глагол V3', 'verb_visit', 'visited'),
+      sl('s5', 'determiner', 'Этот', 'det_this', 'this'),
+      sl('s6', 'noun', 'Предмет', 'noun_museum', 'museum'),
+    ],
+    cubes: buildLevelVocab(21),
+  },
+
+  // ==============================================================
+  // 8. PAST PERFECT (3 sentences: Earlier past had + V3)
+  // ==============================================================
+  {
+    id: 'past-perf-1',
+    number: 22,
+    ruPhrase: 'Они уже ушли раньше',
+    targetTense: 'past',
+    tenseId: 'past_perfect',
+    tenseNameEn: 'Past Perfect',
+    tenseNameRu: 'Предпрошедшее',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      '«Прошлое до прошлого»: у кубика have открываем нижнюю синюю грань had 🔵 (снизу вверх ↑) + already + left (V3).',
+    wordOrderFormula: 'Кто → had → already → Глагол (V3) → Когда',
+    wordOrderLogic: [
+      {
+        step: '1. Синий «had» 🔵 показывает предпрошедшее время',
+        rule: '«had» одинаков для всех лиц (I, you, he, they) и сигналит, что действие успело завершиться РАНЬШЕ другого момента в прошлом.',
+      },
+      {
+        step: '2. «already» между had и left, а «before» — в конце',
+        rule: 'Внутренний маркер «already» сидит внутри глагольной связки, а временная точка «before» закрывает фразу.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_they', 'They'),
+      sl('s2', 'aux', 'Глагол have', 'aux_have', 'had', true),
+      sl('s3', 'adverb', 'Уже', 'adv_already', 'already'),
+      sl('s4', 'verb', 'Глагол V3', 'verb_leave', 'left'),
+      sl('s5', 'adverb', 'Раньше', 'adv_before', 'before'),
+    ],
+    cubes: buildLevelVocab(22),
+  },
+  {
+    id: 'past-perf-2',
+    number: 23,
+    ruPhrase: 'Я видел этот фильм раньше',
+    targetTense: 'past',
+    tenseId: 'past_perfect',
+    tenseNameEn: 'Past Perfect',
+    tenseNameRu: 'Предпрошедшее',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'had 🔵 + seen (V3 от see: вниз ↑ в прошлое, затем вбок → до seen) + this movie + before.',
+    wordOrderFormula: 'Кто → had → Глагол (V3) → Объект → Раньше',
+    wordOrderLogic: [
+      {
+        step: '1. Сравни: We have seen (к сейчас) vs I had seen (к моменту в прошлом)',
+        rule: 'Смена жёлтого «have» на синий «had» переносит всю точку отсчёта в прошлое!',
+      },
+      {
+        step: '2. Третья форма V3 (seen) сохраняется',
+        rule: 'Любой Perfect всегда требует V3 после have/has/had.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_i', 'I'),
+      sl('s2', 'aux', 'Глагол have', 'aux_have', 'had', true),
+      sl('s3', 'verb', 'Глагол V3', 'verb_see', 'seen'),
+      sl('s4', 'determiner', 'Этот', 'det_this', 'this'),
+      sl('s5', 'noun', 'Предмет', 'noun_movie', 'movie'),
+      sl('s6', 'adverb', 'Раньше', 'adv_before', 'before'),
+    ],
+    cubes: buildLevelVocab(23),
+  },
+  {
+    id: 'past-perf-3',
+    number: 24,
+    ruPhrase: 'Она закончила эту книгу раньше',
+    targetTense: 'past',
+    tenseId: 'past_perfect',
+    tenseNameEn: 'Past Perfect',
+    tenseNameRu: 'Предпрошедшее',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Синий had 🔵 + finished + this book + before.',
+    wordOrderFormula: 'Кто → had → finished → Объект → Раньше',
+    wordOrderLogic: [
+      {
+        step: '1. «She had» — одна форма для всех лиц',
+        rule: 'В отличие от Present Perfect (have/has), в Past Perfect всегда просто «had».',
+      },
+      {
+        step: '2. «before» завершает предложение',
+        rule: 'Показывает, что книга была дочитана до какого-то события в прошлом.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_she', 'She'),
+      sl('s2', 'aux', 'Глагол have', 'aux_have', 'had', true),
+      sl('s3', 'verb', 'Глагол V3', 'verb_finish', 'finished'),
+      sl('s4', 'determiner', 'Эту', 'det_this', 'this'),
+      sl('s5', 'noun', 'Предмет', 'noun_book', 'book'),
+      sl('s6', 'adverb', 'Раньше', 'adv_before', 'before'),
+    ],
+    cubes: buildLevelVocab(24),
+  },
+
+  // ==============================================================
+  // 9. FUTURE PERFECT (3 sentences: will have + V3 by deadline)
+  // ==============================================================
+  {
+    id: 'future-perf-1',
+    number: 25,
+    ruPhrase: 'Мы закончим этот проект к завтрашнему дню',
+    targetTense: 'future',
+    tenseId: 'future_perfect',
+    tenseNameEn: 'Future Perfect',
+    tenseNameRu: 'Буд. · К сроку',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Результат к будущему дедлайну: у «have» открываем верхнюю красную грань «will have» 🔴 (сверху вниз ↓) + finished (V3) + by tomorrow.',
+    wordOrderFormula: 'Кто → will have → Глагол (V3) → Объект → by Срок',
+    wordOrderLogic: [
+      {
+        step: '1. «will have» 🔴 = результат, который уже будет готов в будущем',
+        rule: 'В кубике «have» потяни сверху вниз ↓ — откроется красная грань «will have».',
+      },
+      {
+        step: '2. Предлог дедлайна — «by» (к завтрашнему дню = by tomorrow)',
+        rule: '«by» — главный маркер Future Perfect: показывает крайний срок, к которому всё будет готово.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_we', 'We'),
+      sl('s2', 'aux', 'Глагол have', 'aux_have', 'will have', true),
+      sl('s3', 'verb', 'Глагол V3', 'verb_finish', 'finished'),
+      sl('s4', 'determiner', 'Этот', 'det_this', 'this'),
+      sl('s5', 'noun', 'Предмет', 'noun_project', 'project'),
+      sl('s6', 'preposition', 'К сроку', 'prep_by', 'by'),
+      sl('s7', 'adverb', 'Когда', 'adv_tomorrow', 'tomorrow'),
+    ],
+    cubes: buildLevelVocab(25),
+  },
+  {
+    id: 'future-perf-2',
+    number: 26,
+    ruPhrase: 'Я прочитаю эту книгу к завтрашнему дню',
+    targetTense: 'future',
+    tenseId: 'future_perfect',
+    tenseNameEn: 'Future Perfect',
+    tenseNameRu: 'Буд. · К сроку',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Красный will have 🔴 + read (V3 — пишется так же, читается как «ред», открываем в прошедшем ↓) + this book + by tomorrow.',
+    wordOrderFormula: 'Кто → will have → read (V3) → Объект → by Срок',
+    wordOrderLogic: [
+      {
+        step: '1. «I will have read» — книга уже будет дочитана к сроку',
+        rule: 'У глагола «read» 3-я форма пишется «read», но находится в прошлом слое (произносится [red]).',
+      },
+      {
+        step: '2. Связка дедлайна «by tomorrow» всегда в конце',
+        rule: 'Сначала действие и объект, в конце — крайний срок.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_i', 'I'),
+      sl('s2', 'aux', 'Глагол have', 'aux_have', 'will have', true),
+      sl('s3', 'verb', 'Глагол V3', 'verb_read', 'read'),
+      sl('s4', 'determiner', 'Эту', 'det_this', 'this'),
+      sl('s5', 'noun', 'Предмет', 'noun_book', 'book'),
+      sl('s6', 'preposition', 'К сроку', 'prep_by', 'by'),
+      sl('s7', 'adverb', 'Когда', 'adv_tomorrow', 'tomorrow'),
+    ],
+    cubes: buildLevelVocab(26),
+  },
+  {
+    id: 'future-perf-3',
+    number: 27,
+    ruPhrase: 'Она напишет это письмо к завтрашнему дню',
+    targetTense: 'future',
+    tenseId: 'future_perfect',
+    tenseNameEn: 'Future Perfect',
+    tenseNameRu: 'Буд. · К сроку',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Красный will have 🔴 + 3-я форма от write → written (снизу вверх ↑ до wrote, затем вбок → до written) + this letter + by tomorrow.',
+    wordOrderFormula: 'Кто → will have → written (V3) → Объект → by Срок',
+    wordOrderLogic: [
+      {
+        step: '1. Неправильный глагол write → wrote (V2) → written (V3)',
+        rule: 'После «will have» обязательно ставим 3-ю форму «written» («будет иметь написанным»).',
+      },
+      {
+        step: '2. «by tomorrow» задаёт дедлайн в финале',
+        rule: 'Все три Future Perfect фразы держат единый, легко запоминаемый каркас!',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_she', 'She'),
+      sl('s2', 'aux', 'Глагол have', 'aux_have', 'will have', true),
+      sl('s3', 'verb', 'Глагол V3', 'verb_write', 'written'),
+      sl('s4', 'determiner', 'Это', 'det_this', 'this'),
+      sl('s5', 'noun', 'Предмет', 'noun_letter', 'letter'),
+      sl('s6', 'preposition', 'К сроку', 'prep_by', 'by'),
+      sl('s7', 'adverb', 'Когда', 'adv_tomorrow', 'tomorrow'),
+    ],
+    cubes: buildLevelVocab(27),
+  },
+
+  // ==============================================================
+  // 10. PRESENT PERFECT CONTINUOUS (3 sentences: for / since)
+  // ==============================================================
+  {
+    id: 'present-perf-cont-1',
+    number: 28,
+    ruPhrase: 'Я живу здесь два года',
+    targetTense: 'present',
+    tenseId: 'present_perfect_continuous',
+    tenseNameEn: 'Pres. Perf. Cont.',
+    tenseNameRu: 'Наст. · Длит.',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Началось в прошлом и длится до сих пор: в кубике have крутим вбок ← → до жёлтого «have been» 🟡 + living + here + for two years.',
+    wordOrderFormula: 'Кто → have been → Глагол-ing → Где → for Сколько',
+    wordOrderLogic: [
+      {
+        step: '1. Почему не Present Simple? Потому что указана длительность («два года»)',
+        rule: 'В русском «Я живу здесь два года» — настоящее, а в английском для процесса «началось и всё ещё идёт» используется have been + V-ing.',
+      },
+      {
+        step: '2. Предлог периода — «for» (в течение двух лет = for two years)',
+        rule: 'Перед отрезком времени (two years, two hours) всегда ставится «for».',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_i', 'I'),
+      sl('s2', 'aux', 'have been', 'aux_have', 'have been', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_live', 'living'),
+      sl('s4', 'adverb', 'Где', 'adv_here', 'here'),
+      sl('s5', 'preposition', 'Сколько', 'prep_for', 'for'),
+      sl('s6', 'determiner', 'Число', 'det_num', 'two'),
+      sl('s7', 'noun', 'Период', 'noun_years', 'years'),
+    ],
+    cubes: buildLevelVocab(28),
+  },
+  {
+    id: 'present-perf-cont-2',
+    number: 29,
+    ruPhrase: 'Она работает здесь с утра',
+    targetTense: 'present',
+    tenseId: 'present_perfect_continuous',
+    tenseNameEn: 'Pres. Perf. Cont.',
+    tenseNameRu: 'Наст. · Длит.',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Для She крутим have вбок → has been 🟡 + working. Для точки старта («с утра») вместо for используем предлог since!',
+    wordOrderFormula: 'Кто → has been → Глагол-ing → Где → since Старт',
+    wordOrderLogic: [
+      {
+        step: '1. Для She: «has been» 🟡 + «working»',
+        rule: 'Связка показывает: начала работать утром и продолжает прямо сейчас.',
+      },
+      {
+        step: '2. «since» vs «for»: точка старта против отрезка',
+        rule: '«for two hours» (сколько времени), но «since morning» (с какого момента).',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_she', 'She'),
+      sl('s2', 'aux', 'has been', 'aux_have', 'has been', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_work', 'working'),
+      sl('s4', 'adverb', 'Где', 'adv_here', 'here'),
+      sl('s5', 'preposition', 'С момента', 'prep_since', 'since'),
+      sl('s6', 'noun', 'Старт', 'noun_morning', 'morning'),
+    ],
+    cubes: buildLevelVocab(29),
+  },
+  {
+    id: 'present-perf-cont-3',
+    number: 30,
+    ruPhrase: 'Они играют здесь два часа',
+    targetTense: 'present',
+    tenseId: 'present_perfect_continuous',
+    tenseNameEn: 'Pres. Perf. Cont.',
+    tenseNameRu: 'Наст. · Длит.',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Жёлтый have been 🟡 + playing + here + for two hours.',
+    wordOrderFormula: 'Кто → have been → playing → Где → for Сколько',
+    wordOrderLogic: [
+      {
+        step: '1. Длительный процесс до текущего момента (have been playing)',
+        rule: 'Они начали играть два часа назад и всё ещё играют сейчас.',
+      },
+      {
+        step: '2. Место (here) перед длительностью (for two hours)',
+        rule: 'Всегда держим порядок хвоста: сначала Где, потом Как долго.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_they', 'They'),
+      sl('s2', 'aux', 'have been', 'aux_have', 'have been', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_play', 'playing'),
+      sl('s4', 'adverb', 'Где', 'adv_here', 'here'),
+      sl('s5', 'preposition', 'Сколько', 'prep_for', 'for'),
+      sl('s6', 'determiner', 'Число', 'det_num', 'two'),
+      sl('s7', 'noun', 'Период', 'noun_hours', 'hours'),
+    ],
+    cubes: buildLevelVocab(30),
+  },
+
+  // ==============================================================
+  // 11. PAST PERFECT CONTINUOUS (3 sentences: had been + V-ing)
+  // ==============================================================
+  {
+    id: 'past-perf-cont-1',
+    number: 31,
+    ruPhrase: 'Я ждал здесь два часа (до того момента)',
+    targetTense: 'past',
+    tenseId: 'past_perfect_continuous',
+    tenseNameEn: 'Past Perf. Cont.',
+    tenseNameRu: 'Прош. · Длит.',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Длительность до события в прошлом: у «have» открываем прошлое (снизу вверх ↑) и крутим вбок → до синего «had been» 🔵 + waiting.',
+    wordOrderFormula: 'Кто → had been → Глагол-ing → Где → for Сколько',
+    wordOrderLogic: [
+      {
+        step: '1. Синий «had been» 🔵 = длилось до какого-то момента в прошлом',
+        rule: 'Заметь единство системы: заменили жёлтый «have been» на синий «had been» — и весь процесс ушёл в предпрошедшее!',
+      },
+      {
+        step: '2. Порядок хвоста неизменен: here → for two hours',
+        rule: 'Сначала Где (here), затем Сколько (for two hours).',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_i', 'I'),
+      sl('s2', 'aux', 'had been', 'aux_have', 'had been', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_wait', 'waiting'),
+      sl('s4', 'adverb', 'Где', 'adv_here', 'here'),
+      sl('s5', 'preposition', 'Сколько', 'prep_for', 'for'),
+      sl('s6', 'determiner', 'Число', 'det_num', 'two'),
+      sl('s7', 'noun', 'Период', 'noun_hours', 'hours'),
+    ],
+    cubes: buildLevelVocab(31),
+  },
+  {
+    id: 'past-perf-cont-2',
+    number: 32,
+    ruPhrase: 'Она работала здесь два года (до этого)',
+    targetTense: 'past',
+    tenseId: 'past_perfect_continuous',
+    tenseNameEn: 'Past Perf. Cont.',
+    tenseNameRu: 'Прош. · Длит.',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Синий had been 🔵 (одинаковый для всех лиц, включая She!) + working + here + for two years.',
+    wordOrderFormula: 'Кто → had been → working → Где → for Сколько',
+    wordOrderLogic: [
+      {
+        step: '1. «She had been» — в прошлом не нужно менять на has',
+        rule: '«had been» универсально для I, she, we, they.',
+      },
+      {
+        step: '2. Связка «for two years» подчёркивает накопленный стаж до прошлого события',
+        rule: 'Идеально, чтобы объяснить, почему она хорошо знала это место.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_she', 'She'),
+      sl('s2', 'aux', 'had been', 'aux_have', 'had been', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_work', 'working'),
+      sl('s4', 'adverb', 'Где', 'adv_here', 'here'),
+      sl('s5', 'preposition', 'Сколько', 'prep_for', 'for'),
+      sl('s6', 'determiner', 'Число', 'det_num', 'two'),
+      sl('s7', 'noun', 'Период', 'noun_years', 'years'),
+    ],
+    cubes: buildLevelVocab(32),
+  },
+  {
+    id: 'past-perf-cont-3',
+    number: 33,
+    ruPhrase: 'Они жили здесь пять лет (до переезда)',
+    targetTense: 'past',
+    tenseId: 'past_perfect_continuous',
+    tenseNameEn: 'Past Perf. Cont.',
+    tenseNameRu: 'Прош. · Длит.',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Синий had been 🔵 + living + here + for + five (прокрути кубик two вбок → до five!) + years.',
+    wordOrderFormula: 'Кто → had been → living → Где → for Сколько',
+    wordOrderLogic: [
+      {
+        step: '1. Синий «had been living» — длилось 5 лет до момента в прошлом',
+        rule: 'Показывает непрерывный период жизни, который предшествовал другому событию.',
+      },
+      {
+        step: '2. Число «five» выбираем горизонтально на кубике «two»',
+        rule: 'Перед существительным «years» ставим определитель количества «five».',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_they', 'They'),
+      sl('s2', 'aux', 'had been', 'aux_have', 'had been', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_live', 'living'),
+      sl('s4', 'adverb', 'Где', 'adv_here', 'here'),
+      sl('s5', 'preposition', 'Сколько', 'prep_for', 'for'),
+      sl('s6', 'determiner', 'Число', 'det_num', 'five'),
+      sl('s7', 'noun', 'Период', 'noun_years', 'years'),
+    ],
+    cubes: buildLevelVocab(33),
+  },
+
+  // ==============================================================
+  // 12. FUTURE PERFECT CONTINUOUS (3 sentences: will have been + V-ing)
+  // ==============================================================
+  {
+    id: 'future-perf-cont-1',
+    number: 34,
+    ruPhrase: 'Я буду жить здесь уже два года (к сроку)',
+    targetTense: 'future',
+    tenseId: 'future_perfect_continuous',
+    tenseNameEn: 'Fut. Perf. Cont.',
+    tenseNameRu: 'Буд. · Длит.',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Длительность к будущей дате: у «have» открываем верхнюю красную грань (сверху вниз ↓) и крутим вбок → до «will have been» 🔴 + living!',
+    wordOrderFormula: 'Кто → will have been → Глагол-ing → Где → for Сколько',
+    wordOrderLogic: [
+      {
+        step: '1. Красный «will have been» 🔴 = стаж к будущему моменту',
+        rule: 'Посмотри на всю вертикаль кубика «have»: снизу had been 🔵 → центр have been 🟡 → сверху will have been 🔴! Один каркас для всех 3 времён!',
+      },
+      {
+        step: '2. Глагол всегда в форме -ing (living)',
+        rule: 'Подчёркивает, что процесс тянется непрерывно вплоть до будущей даты.',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_i', 'I'),
+      sl('s2', 'aux', 'will have been', 'aux_have', 'will have been', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_live', 'living'),
+      sl('s4', 'adverb', 'Где', 'adv_here', 'here'),
+      sl('s5', 'preposition', 'Сколько', 'prep_for', 'for'),
+      sl('s6', 'determiner', 'Число', 'det_num', 'two'),
+      sl('s7', 'noun', 'Период', 'noun_years', 'years'),
+    ],
+    cubes: buildLevelVocab(34),
+  },
+  {
+    id: 'future-perf-cont-2',
+    number: 35,
+    ruPhrase: 'Она будет работать здесь уже пять лет (к сроку)',
+    targetTense: 'future',
+    tenseId: 'future_perfect_continuous',
+    tenseNameEn: 'Fut. Perf. Cont.',
+    tenseNameRu: 'Буд. · Длит.',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Красный will have been 🔴 (универсально даже для She!) + working + here + for five years.',
+    wordOrderFormula: 'Кто → will have been → working → Где → for Сколько',
+    wordOrderLogic: [
+      {
+        step: '1. «She will have been» — без изменений для 3-го лица',
+        rule: '«will» всегда берёт на себя будущее время, поэтому «have» не меняется на «has».',
+      },
+      {
+        step: '2. Стаж в конце: here → for five years',
+        rule: 'Сначала Где (here), затем Как долго (for five years).',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_she', 'She'),
+      sl('s2', 'aux', 'will have been', 'aux_have', 'will have been', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_work', 'working'),
+      sl('s4', 'adverb', 'Где', 'adv_here', 'here'),
+      sl('s5', 'preposition', 'Сколько', 'prep_for', 'for'),
+      sl('s6', 'determiner', 'Число', 'det_num', 'five'),
+      sl('s7', 'noun', 'Период', 'noun_years', 'years'),
+    ],
+    cubes: buildLevelVocab(35),
+  },
+  {
+    id: 'future-perf-cont-3',
+    number: 36,
+    ruPhrase: 'Мы будем ждать здесь уже два часа (к тому моменту)',
+    targetTense: 'future',
+    tenseId: 'future_perfect_continuous',
+    tenseNameEn: 'Fut. Perf. Cont.',
+    tenseNameRu: 'Буд. · Длит.',
+    sentenceType: 'statement',
+    punctuation: '.',
+    explanation:
+      'Красный will have been 🔴 + waiting + here + for two hours.',
+    wordOrderFormula: 'Кто → will have been → waiting → Где → for Сколько',
+    wordOrderLogic: [
+      {
+        step: '1. Подчёркивает длительность ожидания к будущему моменту',
+        rule: '«К тому времени, как он приедет, мы будем ждать здесь уже два часа».',
+      },
+      {
+        step: '2. Единый порядок: Кто → Помощник → Действие-ing → Где → Сколько',
+        rule: 'Как только запомнил этот шаблон, ты свободно строишь любую фразу во всех 3 Perfect Continuous временах!',
+      },
+    ],
+    slots: [
+      sl('s1', 'subject', 'Кто?', 'subj_we', 'We'),
+      sl('s2', 'aux', 'will have been', 'aux_have', 'will have been', true),
+      sl('s3', 'verb', 'Глагол-ing', 'verb_wait', 'waiting'),
+      sl('s4', 'adverb', 'Где', 'adv_here', 'here'),
+      sl('s5', 'preposition', 'Сколько', 'prep_for', 'for'),
+      sl('s6', 'determiner', 'Число', 'det_num', 'two'),
+      sl('s7', 'noun', 'Период', 'noun_hours', 'hours'),
+    ],
+    cubes: buildLevelVocab(36),
   },
 ];
