@@ -84,13 +84,12 @@ function renderFaceContent(face: CubeFace | null, isEndStop: boolean, stopLabel?
 
 /**
  * True 2-Axis Square 3D Physical Cube (112x112x112):
- * - Vertical (Up / Down) = Strictly bounded Time axis:
- *     UP ↑ -> Future (+1, Red)
- *     CENTER -> Present (0, Yellow/Base)
- *     DOWN ↓ -> Past (-1, Blue)
- *   Hitting top or bottom hits a physical elastic rubber-band stop.
- * - Horizontal (Left / Right) = Smooth carousel across forms WITHIN the active time layer!
- *   Locked with elastic bounce if the active time layer only has 1 form.
+ * Real-world physical cube orientation:
+ * - TOP face    = Future (+1, Red)    -> swipe DOWN (top-to-bottom) rolls top face to front
+ * - FRONT face  = Present (0, Yellow) -> default center
+ * - BOTTOM face = Past (-1, Blue)     -> swipe UP (bottom-to-top) rolls bottom face to front
+ * Bounded on vertical time axis with elastic rubber-band stops.
+ * - LEFT / RIGHT = smooth carousel across forms WITHIN the active time layer.
  */
 export const HeroCube3D: React.FC<HeroCube3DProps> = ({
   cube,
@@ -125,16 +124,18 @@ export const HeroCube3D: React.FC<HeroCube3DProps> = ({
   const currentForms = getFormsAtLevel(cube, tenseLevel);
   const hasHorizForms = currentForms.length > 1;
 
-  // Adjacent faces around the current (tenseLevel, formIndex):
-  // Swipe UP (dy < 0) -> angleX goes +90 -> reveals bottom face (rotateX(-90deg)) = upper tense (tenseLevel + 1)
-  const canGoUp = canStepVertical(cube, tenseLevel, 1);
-  const upFace: CubeFace | null = canGoUp
+  // Real physical cube faces around active (tenseLevel, formIndex):
+  // - TOP face (rotateX +90deg) = Upper tense (Future +1 when at Present).
+  //   Swiping DOWN (dy > 0 -> angleX = -90deg) rolls the TOP face down into front view!
+  const canRollDownToUpper = canStepVertical(cube, tenseLevel, 1);
+  const topFace: CubeFace | null = canRollDownToUpper
     ? getFormsAtLevel(cube, (tenseLevel + 1) as TenseLevel)[0] ?? null
     : null;
 
-  // Swipe DOWN (dy > 0) -> angleX goes -90 -> reveals top face (rotateX(+90deg)) = lower tense (tenseLevel - 1)
-  const canGoDown = canStepVertical(cube, tenseLevel, -1);
-  const downFace: CubeFace | null = canGoDown
+  // - BOTTOM face (rotateX -90deg) = Lower tense (Past -1 when at Present).
+  //   Swiping UP (dy < 0 -> angleX = +90deg) rolls the BOTTOM face up into front view!
+  const canRollUpToLower = canStepVertical(cube, tenseLevel, -1);
+  const bottomFace: CubeFace | null = canRollUpToLower
     ? getFormsAtLevel(cube, (tenseLevel - 1) as TenseLevel)[0] ?? null
     : null;
 
@@ -199,9 +200,10 @@ export const HeroCube3D: React.FC<HeroCube3DProps> = ({
     lastExtIdRef.current = externalAnim.id;
     flushPendingCommit();
     if (externalAnim.axis === 'x') {
-      // dir +1 = go UP to future -> angleX = +90; dir -1 = go DOWN to past -> angleX = -90
+      // dir +1 = going to upper tense (Future, on TOP face) -> roll TOP face DOWN (angleX = -90)
+      // dir -1 = going to lower tense (Past, on BOTTOM face) -> roll BOTTOM face UP (angleX = +90)
       triggerSnapCommit(
-        externalAnim.dir === 1 ? 90 : -90,
+        externalAnim.dir === 1 ? -90 : 90,
         0,
         externalAnim.nextLevel,
         externalAnim.nextFormIndex
@@ -247,14 +249,15 @@ export const HeroCube3D: React.FC<HeroCube3DProps> = ({
     }
 
     if (d.axis === 'x') {
-      // Vertical drag -> Time axis (Up = Future +90, Down = Past -90)
-      const goingUp = dy < 0;
-      const allowed = goingUp ? canGoUp : canGoDown;
+      // Physical cube roll:
+      // dy < 0 (finger UP) rolls BOTTOM face (Past -1) up into front (angleX > 0)
+      // dy > 0 (finger DOWN) rolls TOP face (Future +1) down into front (angleX < 0)
+      const swipingUp = dy < 0;
+      const allowed = swipingUp ? canRollUpToLower : canRollDownToUpper;
       if (allowed) {
         const clamped = Math.max(-92, Math.min(92, -dy * 1.1));
         setAngleX(clamped);
       } else {
-        // Tactile elastic rubber-band end-stop!
         const damped = Math.max(-26, Math.min(26, -dy * 0.24));
         setAngleX(damped);
       }
@@ -286,14 +289,14 @@ export const HeroCube3D: React.FC<HeroCube3DProps> = ({
     dragRef.current = { startX: 0, startY: 0, axis: null, dragging: false };
 
     if (lockedAxis === 'x') {
-      if (dy <= -18 && canGoUp) {
-        // Swipe UP -> Future (+1)
-        triggerSnapCommit(90, 0, (tenseLevel + 1) as TenseLevel, 0);
+      if (dy <= -18 && canRollUpToLower) {
+        // Swipe bottom-to-top (UP) -> opens BOTTOM face (Past / lower tense -1)
+        triggerSnapCommit(90, 0, (tenseLevel - 1) as TenseLevel, 0);
         return;
       }
-      if (dy >= 18 && canGoDown) {
-        // Swipe DOWN -> Past (-1)
-        triggerSnapCommit(-90, 0, (tenseLevel - 1) as TenseLevel, 0);
+      if (dy >= 18 && canRollDownToUpper) {
+        // Swipe top-to-bottom (DOWN) -> opens TOP face (Future / upper tense +1)
+        triggerSnapCommit(-90, 0, (tenseLevel + 1) as TenseLevel, 0);
         return;
       }
     } else if (lockedAxis === 'y' && hasHorizForms) {
@@ -376,26 +379,26 @@ export const HeroCube3D: React.FC<HeroCube3DProps> = ({
             {renderFaceContent(activeFace, false)}
           </div>
 
-          {/* BOTTOM (rotateX -90): Enters on Swipe UP ↑ (Future / upper tense) */}
+          {/* BOTTOM (rotateX -90): Opens on Swipe bottom-to-top (Past / lower tense -1) */}
           <div
             className="cube-face rounded-[18px] px-2.5"
             style={{
               transform: `rotateX(-90deg) translateZ(${half}px)`,
-              ...faceStyle(upFace),
+              ...faceStyle(bottomFace),
             }}
           >
-            {renderFaceContent(upFace, !canGoUp, 'Предел')}
+            {renderFaceContent(bottomFace, !canRollUpToLower, 'Предел')}
           </div>
 
-          {/* TOP (rotateX +90): Enters on Swipe DOWN ↓ (Past / lower tense) */}
+          {/* TOP (rotateX +90): Opens on Swipe top-to-bottom (Future / upper tense +1) */}
           <div
             className="cube-face rounded-[18px] px-2.5"
             style={{
               transform: `rotateX(90deg) translateZ(${half}px)`,
-              ...faceStyle(downFace),
+              ...faceStyle(topFace),
             }}
           >
-            {renderFaceContent(downFace, !canGoDown, 'Предел')}
+            {renderFaceContent(topFace, !canRollDownToUpper, 'Предел')}
           </div>
 
           {/* RIGHT (rotateY +90): Enters on Swipe LEFT ← (Next form inside current tense) */}

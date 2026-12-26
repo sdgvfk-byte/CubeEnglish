@@ -90,12 +90,12 @@ export const GuideModal: React.FC<GuideModalProps> = ({ open, onClose }) => {
           <div className="flex items-start gap-2.5 rounded-xl bg-white/[0.03] p-2.5">
             <ArrowUpDown className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
             <div>
-              <span className="font-semibold text-white">Две оси вращения 3D-куба:</span>{' '}
-              вниз ↓ — <span className="text-sky-300">прошедшее</span>, центр —{' '}
-              <span className="text-amber-300">настоящее</span>, вверх ↑ —{' '}
-              <span className="text-rose-300">будущее</span> (с упором на краях). А{' '}
-              <strong className="text-white">влево-вправо ← →</strong> — смена форм
-              внутри выбранного времени (например, <code className="text-amber-200">do ↔ does</code>).
+              <span className="font-semibold text-white">Физика 3D-куба по двум осям:</span>{' '}
+              сверху куба — <span className="text-rose-300">будущее 🔴</span> (тяни сверху
+              вниз ↓), спереди — <span className="text-amber-300">настоящее 🟡</span>, снизу
+              куба — <span className="text-sky-300">прошедшее 🔵</span> (тяни снизу вверх ↑).
+              А <strong className="text-white">влево-вправо ← →</strong> — смена форм
+              внутри выбранного времени (<code className="text-amber-200">do ↔ does</code>).
             </div>
           </div>
 

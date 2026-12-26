@@ -329,7 +329,7 @@ export const LEVELS: LevelDef[] = [
     sentenceType: 'question',
     punctuation: '?',
     explanation:
-      'Вниз ↓ — прошедшее время! В вопросе синий свет Past забирает вспомогательный глагол did, а основной глагол hear остаётся в базовой форме.',
+      'Нижняя грань куба — прошедшее время (тянем снизу вверх ↑). В вопросе синий свет Past забирает вспомогательный глагол did, а hear остаётся в базовой форме.',
     slots: [
       { id: 's1', pos: 'wh', label: 'Вопрос', shortLabel: 'Вопрос', expectedCubeId: 'wh_how', expectedFaceText: 'How' },
       { id: 's2', pos: 'aux', label: 'Вспом. глагол', shortLabel: 'Вспом.', expectedCubeId: 'aux_do', expectedFaceText: 'did', tenseCarrier: true },
@@ -399,7 +399,7 @@ export const LEVELS: LevelDef[] = [
     sentenceType: 'question',
     punctuation: '?',
     explanation:
-      'Вверх ↑ — будущее время! Крутим do вверх до красной грани will, а основной глагол visit остаётся в базовой форме.',
+      'Верхняя грань куба — будущее время (тянем сверху вниз ↓). Прокручиваем do сверху вниз до красной грани will, а visit остаётся в базовой форме.',
     slots: [
       { id: 's1', pos: 'wh', label: 'Вопрос', shortLabel: 'Вопрос', expectedCubeId: 'wh_when', expectedFaceText: 'When' },
       { id: 's2', pos: 'aux', label: 'Вспом. глагол', shortLabel: 'Вспом.', expectedCubeId: 'aux_do', expectedFaceText: 'will', tenseCarrier: true },
@@ -432,7 +432,7 @@ export const LEVELS: LevelDef[] = [
     sentenceType: 'statement',
     punctuation: '.',
     explanation:
-      'В утвердительной фразе нет вспомогательного did — поэтому прокручиваем вниз ↓ сам глагол hear до синей грани heard!',
+      'В утвердительной фразе нет вспомогательного did — поэтому открываем нижнюю синюю грань на самом глаголе hear (снизу вверх ↑ → heard)!',
     slots: [
       { id: 's1', pos: 'subject', label: 'Подлежащее', shortLabel: 'Кто?', expectedCubeId: 'subj_i', expectedFaceText: 'I' },
       { id: 's2', pos: 'verb', label: 'Глагол', shortLabel: 'Глагол', expectedCubeId: 'verb_hear', expectedFaceText: 'heard', tenseCarrier: true },
@@ -498,7 +498,7 @@ export const LEVELS: LevelDef[] = [
     sentenceType: 'statement',
     punctuation: '.',
     explanation:
-      'В будущем времени красный свет Future держит will (крутим do вверх ↑), а основной глагол see остаётся в базовой форме.',
+      'В будущем времени красный свет Future держит will (верхняя грань do, сверху вниз ↓), а основной глагол see остаётся в базовой форме.',
     slots: [
       { id: 's1', pos: 'subject', label: 'Подлежащее', shortLabel: 'Кто?', expectedCubeId: 'subj_we', expectedFaceText: 'We' },
       { id: 's2', pos: 'aux', label: 'Вспом. глагол', shortLabel: 'Вспом.', expectedCubeId: 'aux_do', expectedFaceText: 'will', tenseCarrier: true },

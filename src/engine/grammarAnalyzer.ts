@@ -166,9 +166,9 @@ export function analyzeShelf(
 
     const returnDir =
       verbPlaced.tenseLevel === -1
-        ? 'прокрути вверх ↑'
+        ? 'проведи сверху вниз ↓'
         : verbPlaced.tenseLevel === 1
-          ? 'прокрути вниз ↓'
+          ? 'проведи снизу вверх ↑'
           : 'прокрути влево ←';
 
     doubleTenseHint = {
@@ -200,16 +200,19 @@ export function analyzeShelf(
 
     if (c && f && p.cubeId === tenseSlot.expectedCubeId && f.text !== tenseSlot.expectedFaceText) {
       if (p.tenseLevel !== targetLevel) {
+        // Real physical cube: Past (-1) is on BOTTOM face (swipe bottom-to-top ↑),
+        // Future (+1) is on TOP face (swipe top-to-bottom ↓)!
+        const swipeDir = targetLevel < p.tenseLevel ? 'снизу вверх ↑' : 'сверху вниз ↓';
         const dirText =
           targetLevel < p.tenseLevel
-            ? 'вниз ↓ (в прошедшее 🔵)'
+            ? 'снизу вверх ↑ (нижняя синяя грань 🔵)'
             : targetLevel > p.tenseLevel
-              ? 'вверх ↑ (в будущее 🔴)'
-              : 'в центр (в настоящее 🟡)';
+              ? 'сверху вниз ↓ (верхняя красная грань 🔴)'
+              : 'в центр (настоящее 🟡)';
         hint = {
           kind: 'spin-tense',
-          title: `Прокрути «${f.text}» ${targetLevel < p.tenseLevel ? 'вниз ↓' : 'вверх ↑'}`,
-          message: `Тяни кубик ${dirText}, пока его цвет не совпадёт с фразой сверху.`,
+          title: `Прокрути «${f.text}» ${swipeDir}`,
+          message: `Проведи пальцем ${dirText}, пока цвет не совпадёт с фразой сверху.`,
           highlightSlotId: tenseSlot.id,
         };
       } else {

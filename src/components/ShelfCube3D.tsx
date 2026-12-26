@@ -23,9 +23,11 @@ interface ShelfCube3DProps {
 
 /**
  * Compact 2-axis tactile 3D cube on the sentence shelf.
- * - Direct vertical swipe: UP -> Future (+1, bounded), DOWN -> Past (-1, bounded)
- * - Direct horizontal swipe: LEFT / RIGHT -> switches forms inside current tense
- * - Quick tap: opens the large 2-axis Hero 3D Cube in the bottom dock
+ * Physical cube orientation:
+ * - TOP face = Future (+1) -> swipe top-to-bottom (DOWN) rolls it to front
+ * - BOTTOM face = Past (-1) -> swipe bottom-to-top (UP) rolls it to front
+ * - LEFT / RIGHT -> switches forms inside active tense
+ * - Quick tap -> opens large 2-axis Hero 3D Cube in bottom dock
  */
 export const ShelfCube3D: React.FC<ShelfCube3DProps> = ({
   cube,
@@ -52,13 +54,20 @@ export const ShelfCube3D: React.FC<ShelfCube3DProps> = ({
   const activeFace = getActiveFace(cube, { tenseLevel, formIndex });
   const activeVisual = FACE_VISUALS[activeFace.tense];
 
-  const canGoUp = canStepVertical(cube, tenseLevel, 1);
-  const canGoDown = canStepVertical(cube, tenseLevel, -1);
+  // Physical cube faces:
+  // Top face = Future (+1), opened by dragging top-to-bottom (dy > 0)
+  // Bottom face = Past (-1), opened by dragging bottom-to-top (dy < 0)
+  const canRollDownToUpper = canStepVertical(cube, tenseLevel, 1);
+  const canRollUpToLower = canStepVertical(cube, tenseLevel, -1);
   const currentForms = getFormsAtLevel(cube, tenseLevel);
   const hasHorizForms = currentForms.length > 1;
 
-  const upFace = canGoUp ? getFormsAtLevel(cube, (tenseLevel + 1) as TenseLevel)[0] : null;
-  const downFace = canGoDown ? getFormsAtLevel(cube, (tenseLevel - 1) as TenseLevel)[0] : null;
+  const topFace = canRollDownToUpper
+    ? getFormsAtLevel(cube, (tenseLevel + 1) as TenseLevel)[0]
+    : null;
+  const bottomFace = canRollUpToLower
+    ? getFormsAtLevel(cube, (tenseLevel - 1) as TenseLevel)[0]
+    : null;
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if (isSolved) return;
@@ -81,7 +90,7 @@ export const ShelfCube3D: React.FC<ShelfCube3DProps> = ({
     }
 
     if (startRef.current.axis === 'x') {
-      const allowed = dy < 0 ? canGoUp : canGoDown;
+      const allowed = dy < 0 ? canRollUpToLower : canRollDownToUpper;
       const factor = allowed ? 0.65 : 0.18;
       setTiltX(Math.max(-34, Math.min(34, -dy * factor)));
       setTiltY(0);
@@ -108,12 +117,14 @@ export const ShelfCube3D: React.FC<ShelfCube3DProps> = ({
     setTiltY(0);
 
     if (rotatable && axis === 'x') {
-      if (dy <= -16 && canGoUp) {
-        onChangeCubeState((tenseLevel + 1) as TenseLevel, 0);
+      if (dy <= -16 && canRollUpToLower) {
+        // Swipe bottom-to-top -> opens BOTTOM face (Past / lower tense -1)
+        onChangeCubeState((tenseLevel - 1) as TenseLevel, 0);
         return;
       }
-      if (dy >= 16 && canGoDown) {
-        onChangeCubeState((tenseLevel - 1) as TenseLevel, 0);
+      if (dy >= 16 && canRollDownToUpper) {
+        // Swipe top-to-bottom -> opens TOP face (Future / upper tense +1)
+        onChangeCubeState((tenseLevel + 1) as TenseLevel, 0);
         return;
       }
       return;
@@ -158,13 +169,13 @@ export const ShelfCube3D: React.FC<ShelfCube3DProps> = ({
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
     >
-      {/* Upper Time Peek Bar (Red when Future is above, Yellow when Present is above) */}
+      {/* Top Face Peek Bar (Red Future sits on top of the cube!) */}
       <div className="h-[3px] mb-[2px] flex items-center justify-center">
-        {upFace && (
+        {topFace && (
           <div
             className="h-[3px] w-8 rounded-full transition-all duration-300"
             style={{
-              backgroundColor: FACE_VISUALS[upFace.tense].border,
+              backgroundColor: FACE_VISUALS[topFace.tense].border,
               opacity: needsAttention ? 0.9 : 0.48,
             }}
           />
@@ -242,15 +253,15 @@ export const ShelfCube3D: React.FC<ShelfCube3DProps> = ({
         </div>
       </div>
 
-      {/* Lower Time Peek Bar (Blue when Past is below, Yellow when Present is below) */}
+      {/* Bottom Face Peek Bar (Blue Past sits on bottom of the cube!) */}
       <div className="h-[3px] mt-[2px] flex items-center justify-center">
-        {downFace && (
+        {bottomFace && (
           <div
             className={`h-[3px] w-8 rounded-full transition-all duration-300 ${
               needsAttention ? 'animate-spin-hint' : ''
             }`}
             style={{
-              backgroundColor: FACE_VISUALS[downFace.tense].border,
+              backgroundColor: FACE_VISUALS[bottomFace.tense].border,
               opacity: needsAttention ? 0.92 : 0.48,
             }}
           />
