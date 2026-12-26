@@ -19,6 +19,7 @@ interface ShelfCube3DProps {
   isSolved: boolean;
   needsAttention: boolean;
   compact: boolean;
+  capitalize?: boolean;
 }
 
 /**
@@ -40,6 +41,7 @@ export const ShelfCube3D: React.FC<ShelfCube3DProps> = ({
   isSolved,
   needsAttention,
   compact,
+  capitalize = false,
 }) => {
   const rotatable = isCubeRotatable(cube);
   const [tiltX, setTiltX] = useState(0);
@@ -150,10 +152,14 @@ export const ShelfCube3D: React.FC<ShelfCube3DProps> = ({
     activeFace.tense === 'future' ||
     activeFace.tense === 'continuous';
 
+  const displayText = capitalize
+    ? activeFace.text.charAt(0).toUpperCase() + activeFace.text.slice(1)
+    : activeFace.text;
+
   const fontSize =
-    activeFace.text.length >= 9
+    displayText.length >= 9
       ? 'text-[11px]'
-      : activeFace.text.length >= 7
+      : displayText.length >= 7
         ? 'text-[13px]'
         : compact
           ? 'text-[15px]'
@@ -218,7 +224,7 @@ export const ShelfCube3D: React.FC<ShelfCube3DProps> = ({
                 : '0 1px 2px rgba(0,0,0,0.6)',
             }}
           >
-            {activeFace.text}
+            {displayText}
           </span>
 
           {/* Bottom horizontal pips ONLY when active tense has multiple forms (swipe ← →) */}

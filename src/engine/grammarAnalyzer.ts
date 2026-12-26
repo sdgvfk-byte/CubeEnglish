@@ -124,10 +124,14 @@ export function analyzeShelf(
     }
 
     const face = getActiveFace(cube, p);
-    words.push(face.text);
+    const displayWord =
+      words.length === 0
+        ? face.text.charAt(0).toUpperCase() + face.text.slice(1)
+        : face.text;
+    words.push(displayWord);
 
     const rightCube = p.cubeId === slot.expectedCubeId;
-    const rightFace = face.text === slot.expectedFaceText;
+    const rightFace = face.text.toLowerCase() === slot.expectedFaceText.toLowerCase();
 
     if (rightCube && rightFace) {
       slotFeedback[slot.id] = { status: 'correct' };
@@ -198,7 +202,12 @@ export function analyzeShelf(
     const c = cubeMap.get(p.cubeId);
     const f = c ? getActiveFace(c, p) : undefined;
 
-    if (c && f && p.cubeId === tenseSlot.expectedCubeId && f.text !== tenseSlot.expectedFaceText) {
+    if (
+      c &&
+      f &&
+      p.cubeId === tenseSlot.expectedCubeId &&
+      f.text.toLowerCase() !== tenseSlot.expectedFaceText.toLowerCase()
+    ) {
       if (p.tenseLevel !== targetLevel) {
         // Real physical cube: Past (-1) is on BOTTOM face (swipe bottom-to-top ↑),
         // Future (+1) is on TOP face (swipe top-to-bottom ↓)!
@@ -235,8 +244,10 @@ export function analyzeShelf(
       const cube = cubeMap.get(p.cubeId);
       if (!cube) continue;
       const face = getActiveFace(cube, p);
-      if (face.text !== slot.expectedFaceText) {
-        const inPresent = cube.matrix.present.some((x) => x.text === slot.expectedFaceText);
+      if (face.text.toLowerCase() !== slot.expectedFaceText.toLowerCase()) {
+        const inPresent = cube.matrix.present.some(
+          (x) => x.text.toLowerCase() === slot.expectedFaceText.toLowerCase()
+        );
         const needHoriz = p.tenseLevel === 0 && inPresent;
         hint = {
           kind: 'spin-tense',

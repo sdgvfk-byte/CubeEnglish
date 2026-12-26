@@ -21,7 +21,7 @@ import {
   getDefaultFace,
   isCubeRotatable,
 } from './engine/grammarAnalyzer';
-import { CubeDef, PartOfSpeech, PlacedCubeState, TenseLevel } from './types';
+import { CubeDef, PlacedCubeState, TenseLevel } from './types';
 import {
   playCubeReject,
   playCubeSnap,
@@ -30,15 +30,17 @@ import {
   setSoundEnabled,
   speakEnglish,
 } from './utils/sound';
-import { initTelegramMiniApp } from './utils/telegram';
+import { initTelegramMiniApp, tgHapticSnap } from './utils/telegram';
 
 interface DragSession {
   cube: CubeDef;
+  pointerType: string;
   startX: number;
   startY: number;
   x: number;
   y: number;
   isDragging: boolean;
+  scrolled: boolean;
 }
 
 const STORAGE_KEY = 'cube-english-completed-v1';
@@ -59,7 +61,6 @@ export function App() {
   const [completedIds, setCompletedIds] = useState<string[]>(loadCompleted);
   const [placed, setPlaced] = useState<Record<string, PlacedCubeState>>({});
   const [focusedSlotId, setFocusedSlotId] = useState<string | null>(null);
-  const [activeFilterPos, setActiveFilterPos] = useState<PartOfSpeech | 'all'>('all');
   const [drag, setDrag] = useState<DragSession | null>(null);
   const [hoveredSlotId, setHoveredSlotId] = useState<string | null>(null);
   const [rejectedSlotId, setRejectedSlotId] = useState<string | null>(null);
@@ -72,6 +73,8 @@ export function App() {
   );
 
   const rejectTimerRef = useRef<number | null>(null);
+  const holdTimerRef = useRef<number | null>(null);
+  const dragRef = useRef<DragSession | null>(null);
   const prevSolvedRef = useRef(false);
 
   const level = LEVELS[levelIdx];
@@ -112,7 +115,6 @@ export function App() {
         prev.includes(level.id) ? prev : [...prev, level.id]
       );
       setFocusedSlotId(null);
-      setActiveFilterPos('all');
       if (soundOn) {
         const timer = window.setTimeout(() => {
           speakEnglish(analysis.englishPreview);
@@ -129,7 +131,7 @@ export function App() {
     setRejectReason(null);
   }, []);
 
-  const showReject = useCallback((slotId: string, reason: string) => {
+  const showReject = useCallback((slotId: string | null, reason: string) => {
     playCubeReject();
     setRejectedSlotId(slotId);
     setRejectReason(reason);
@@ -157,7 +159,6 @@ export function App() {
       }
 
       clearReject();
-      // Every cube always starts at simple Present (tenseLevel: 0, formIndex: 0)!
       const initialState: PlacedCubeState = {
         cubeId: cube.id,
         tenseLevel: 0,
@@ -180,16 +181,10 @@ export function App() {
       const needsSpin =
         isCubeRotatable(cube) &&
         (slot.expectedCubeId === cube.id
-          ? activeFace.text !== slot.expectedFaceText
+          ? activeFace.text.toLowerCase() !== slot.expectedFaceText.toLowerCase()
           : Boolean(slot.tenseCarrier));
 
-      if (needsSpin) {
-        setFocusedSlotId(slotId);
-        setActiveFilterPos('all');
-      } else {
-        setFocusedSlotId(null);
-        setActiveFilterPos('all');
-      }
+      setFocusedSlotId(needsSpin ? slotId : null);
     },
     [level, showReject, clearReject]
   );
@@ -217,13 +212,23 @@ export function App() {
       const compatibleAny = level.slots.filter((s) => s.pos === cube.pos);
       if (compatibleAny.length > 0) {
         placeCubeInSlot(cube, compatibleAny[0].id);
+        return;
       }
+
+      // Cube belongs to a part of speech that isn't used in this phrase
+      showReject(
+        null,
+        `В этой фразе нет полочки для «${POS_META[cube.pos].shortRu}»`
+      );
     },
-    [level, placed, focusedSlotId, placeCubeInSlot, clearReject]
+    [level, placed, focusedSlotId, placeCubeInSlot, clearReject, showReject]
   );
 
+  const dragActive = Boolean(drag);
+
+  // Touch-friendly column scroll + tap + hold-to-drag (and instant mouse drag)
   useEffect(() => {
-    if (!drag) return;
+    if (!dragActive) return;
 
     const findSlotAtPoint = (x: number, y: number): string | null => {
       const els = document.elementsFromPoint(x, y);
@@ -236,106 +241,141 @@ export function App() {
       return null;
     };
 
-    const handleMove = (e: PointerEvent) => {
-      const dx = e.clientX - drag.startX;
-      const dy = e.clientY - drag.startY;
-      const movedEnough = drag.isDragging || Math.hypot(dx, dy) > 8;
-
-      if (movedEnough) {
-        setHoveredSlotId(findSlotAtPoint(e.clientX, e.clientY));
+    const clearHold = () => {
+      if (holdTimerRef.current) {
+        window.clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
       }
+    };
 
-      setDrag((prev) =>
-        prev
-          ? {
-              ...prev,
-              x: e.clientX,
-              y: e.clientY,
-              isDragging: movedEnough,
-            }
-          : null
-      );
+    const initial = dragRef.current;
+    if (initial && initial.pointerType === 'touch' && !initial.isDragging) {
+      clearHold();
+      holdTimerRef.current = window.setTimeout(() => {
+        holdTimerRef.current = null;
+        const cur = dragRef.current;
+        if (cur && !cur.scrolled) {
+          tgHapticSnap(false);
+          const next = { ...cur, isDragging: true };
+          dragRef.current = next;
+          setDrag(next);
+        }
+      }, 170);
+    }
+
+    const handleMove = (e: PointerEvent) => {
+      const cur = dragRef.current;
+      if (!cur) return;
+      const dx = e.clientX - cur.startX;
+      const dy = e.clientY - cur.startY;
+      const dist = Math.hypot(dx, dy);
+
+      if (cur.pointerType === 'touch') {
+        if (!cur.isDragging) {
+          if (dist > 9) {
+            clearHold();
+            dragRef.current = null;
+            setDrag(null);
+          }
+          return;
+        }
+        setHoveredSlotId(findSlotAtPoint(e.clientX, e.clientY));
+        const next = { ...cur, x: e.clientX, y: e.clientY };
+        dragRef.current = next;
+        setDrag(next);
+      } else {
+        const movedEnough = cur.isDragging || dist > 8;
+        if (movedEnough) {
+          setHoveredSlotId(findSlotAtPoint(e.clientX, e.clientY));
+          const next = { ...cur, x: e.clientX, y: e.clientY, isDragging: true };
+          dragRef.current = next;
+          setDrag(next);
+        }
+      }
+    };
+
+    const handleTouchMovePrevent = (e: TouchEvent) => {
+      if (dragRef.current?.isDragging) {
+        e.preventDefault();
+      }
     };
 
     const handleUp = (e: PointerEvent) => {
-      const dx = e.clientX - drag.startX;
-      const dy = e.clientY - drag.startY;
-      const wasDragging = drag.isDragging || Math.hypot(dx, dy) > 8;
-
-      if (wasDragging) {
-        const slotId = findSlotAtPoint(e.clientX, e.clientY);
-        if (slotId) {
-          placeCubeInSlot(drag.cube, slotId);
-        }
-      } else {
-        handleQuickTapCube(drag.cube);
-      }
-
+      clearHold();
+      const cur = dragRef.current;
+      dragRef.current = null;
       setDrag(null);
       setHoveredSlotId(null);
+
+      if (!cur) return;
+      const dx = e.clientX - cur.startX;
+      const dy = e.clientY - cur.startY;
+      const dist = Math.hypot(dx, dy);
+
+      if (cur.isDragging) {
+        const slotId = findSlotAtPoint(e.clientX, e.clientY);
+        if (slotId) {
+          placeCubeInSlot(cur.cube, slotId);
+        }
+      } else if (!cur.scrolled && dist <= 10) {
+        handleQuickTapCube(cur.cube);
+      }
     };
 
     window.addEventListener('pointermove', handleMove, { passive: true });
+    window.addEventListener('touchmove', handleTouchMovePrevent, { passive: false });
     window.addEventListener('pointerup', handleUp);
     window.addEventListener('pointercancel', handleUp);
 
     return () => {
+      clearHold();
       window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('touchmove', handleTouchMovePrevent);
       window.removeEventListener('pointerup', handleUp);
       window.removeEventListener('pointercancel', handleUp);
     };
-  }, [drag, placeCubeInSlot, handleQuickTapCube]);
+  }, [dragActive, placeCubeInSlot, handleQuickTapCube]);
 
   const handleCubePointerDown = (e: React.PointerEvent, cube: CubeDef) => {
     if (analysis.isSolved) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    e.preventDefault();
-    setDrag({
+    if (e.pointerType === 'mouse') {
+      e.preventDefault();
+    }
+    const session: DragSession = {
       cube,
+      pointerType: e.pointerType,
       startX: e.clientX,
       startY: e.clientY,
       x: e.clientX,
       y: e.clientY,
       isDragging: false,
-    });
+      scrolled: false,
+    };
+    dragRef.current = session;
+    setDrag(session);
   };
 
   const handleTapEmptySlot = (slotId: string) => {
     if (analysis.isSolved) return;
     clearReject();
-    const slot = level.slots.find((s) => s.id === slotId);
-    if (!slot) return;
-
     if (focusedSlotId === slotId) {
       setFocusedSlotId(null);
-      setActiveFilterPos('all');
     } else {
       playCubeTick(false);
       setFocusedSlotId(slotId);
-      setActiveFilterPos(slot.pos);
     }
   };
 
   const handleTapPlacedSlot = (slotId: string) => {
     if (analysis.isSolved) return;
     clearReject();
-    const p = placed[slotId];
-    const slot = level.slots.find((s) => s.id === slotId);
-    if (!p || !slot) return;
-    const cube = cubeMap.get(p.cubeId);
-    if (!cube) return;
-
     if (focusedSlotId === slotId) {
       setFocusedSlotId(null);
-      setActiveFilterPos('all');
       return;
     }
-
     playCubeTick(false);
     setFocusedSlotId(slotId);
-    if (!isCubeRotatable(cube)) {
-      setActiveFilterPos(slot.pos);
-    }
   };
 
   const handleRemoveSlot = (slotId: string) => {
@@ -347,7 +387,6 @@ export function App() {
       return next;
     });
     setFocusedSlotId(null);
-    setActiveFilterPos('all');
   };
 
   const handleReturnPlacedCube = (cubeId: string) => {
@@ -397,7 +436,6 @@ export function App() {
     setLevelIdx(nextIdx);
     setPlaced({});
     setFocusedSlotId(null);
-    setActiveFilterPos('all');
     setHoveredSlotId(null);
     clearReject();
   };
@@ -406,7 +444,6 @@ export function App() {
     prevSolvedRef.current = false;
     setPlaced({});
     setFocusedSlotId(null);
-    setActiveFilterPos('all');
     clearReject();
     playCubeTick(false);
   };
@@ -429,7 +466,7 @@ export function App() {
       />
 
       <div
-        className="relative mx-auto flex h-full w-full max-w-3xl flex-col gap-2 px-2.5 sm:gap-3 sm:px-5"
+        className="relative mx-auto flex h-full w-full max-w-4xl flex-col gap-2 px-2.5 sm:gap-3 sm:px-5"
         style={{
           paddingTop: 'max(0.5rem, calc(var(--tg-safe-top, 0px) + 0.35rem))',
           paddingBottom: 'max(0.5rem, calc(var(--tg-safe-bottom, 0px) + 0.35rem))',
@@ -577,39 +614,31 @@ export function App() {
             <div className="flex items-center justify-center rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-1.5 text-[11px] text-slate-400">
               {focusedEmptySlot ? (
                 <span>
-                  Выбери кубик <strong className="text-slate-200">«{focusedEmptySlot.label}»</strong> снизу
+                  Выбери слово в столбике <strong className="text-slate-200">«{focusedEmptySlot.label}»</strong>
                 </span>
               ) : analysis.filledCount === 0 ? (
-                <span>Перетащи кубик на полочку или просто нажми на него</span>
+                <span>Листай столбики · тап — поставить · зажми — перетащить</span>
               ) : (
-                <span>↑↓ время · ←→ формы внутри времени · тап по кубику — 3D-куб</span>
+                <span>Тап по кубику на полочке — 3D-вращение (↑↓ время · ←→ формы)</span>
               )}
             </div>
           ) : null}
         </div>
 
-        {/* 5. SMART THUMB-ZONE BOTTOM DOCK */}
+        {/* 5. SMART THUMB-ZONE BOTTOM DOCK (Vertical POS Columns / Hero 3D Cube / Victory) */}
         <BottomDock
           level={level}
           placed={placed}
           analysis={analysis}
           focusedSlotId={focusedSlotId}
-          activeFilterPos={activeFilterPos}
           draggingCubeId={drag?.isDragging ? drag.cube.id : null}
           hideHints={hideHints}
           hasNextLevel={levelIdx + 1 < LEVELS.length}
-          onChangeFilterPos={(pos) => {
-            setActiveFilterPos(pos);
-            if (pos === 'all') setFocusedSlotId(null);
-          }}
           onCubePointerDown={handleCubePointerDown}
           onChangeSlotCubeState={handleChangeSlotCubeState}
           onRemoveSlot={handleRemoveSlot}
           onReturnPlacedCube={handleReturnPlacedCube}
-          onCloseFocus={() => {
-            setFocusedSlotId(null);
-            setActiveFilterPos('all');
-          }}
+          onCloseFocus={() => setFocusedSlotId(null)}
           onSpeak={() => speakEnglish(analysis.englishPreview)}
           onNextLevel={() => {
             if (levelIdx + 1 < LEVELS.length) switchLevel(levelIdx + 1);

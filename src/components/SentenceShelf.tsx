@@ -119,6 +119,7 @@ export const SentenceShelf: React.FC<SentenceShelfProps> = ({
                     isSolved={analysis.isSolved}
                     needsAttention={isSpinNeeded || isDoubleTense}
                     compact={compact}
+                    capitalize={index === 0}
                   />
                 </div>
               ) : (

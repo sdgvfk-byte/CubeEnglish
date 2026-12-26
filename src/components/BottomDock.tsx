@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowLeftRight,
@@ -33,11 +33,9 @@ interface BottomDockProps {
   placed: Record<string, PlacedCubeState>;
   analysis: GrammarAnalysis;
   focusedSlotId: string | null;
-  activeFilterPos: PartOfSpeech | 'all';
   draggingCubeId: string | null;
   hideHints: boolean;
   hasNextLevel: boolean;
-  onChangeFilterPos: (pos: PartOfSpeech | 'all') => void;
   onCubePointerDown: (e: React.PointerEvent, cube: CubeDef) => void;
   onChangeSlotCubeState: (
     slotId: string,
@@ -62,11 +60,9 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   placed,
   analysis,
   focusedSlotId,
-  activeFilterPos,
   draggingCubeId,
   hideHints,
   hasNextLevel,
-  onChangeFilterPos,
   onCubePointerDown,
   onChangeSlotCubeState,
   onRemoveSlot,
@@ -83,6 +79,8 @@ export const BottomDock: React.FC<BottomDockProps> = ({
     nextFormIndex: number;
   } | null>(null);
 
+  const columnRefs = useRef<Partial<Record<PartOfSpeech, HTMLDivElement | null>>>({});
+
   const theme = TENSE_THEMES[level.targetTense];
   const cubeMap = new Map(level.cubes.map((c) => [c.id, c]));
   const focusedSlot = focusedSlotId
@@ -90,6 +88,27 @@ export const BottomDock: React.FC<BottomDockProps> = ({
     : null;
   const focusedPlaced = focusedSlotId ? placed[focusedSlotId] ?? null : null;
   const focusedCube = focusedPlaced ? cubeMap.get(focusedPlaced.cubeId) ?? null : null;
+
+  const isHeroSpinMode = Boolean(
+    !analysis.isSolved &&
+      focusedSlot &&
+      focusedPlaced &&
+      focusedCube &&
+      isCubeRotatable(focusedCube)
+  );
+
+  // When user taps any slot on the shelf, smoothly scroll its POS column into center view!
+  useEffect(() => {
+    if (!focusedSlot || isHeroSpinMode || analysis.isSolved) return;
+    const colEl = columnRefs.current[focusedSlot.pos];
+    if (colEl) {
+      colEl.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [focusedSlot, isHeroSpinMode, analysis.isSolved]);
 
   // =========================================================
   // MODE 1: VICTORY CARD
@@ -154,7 +173,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   // =========================================================
   // MODE 2: HERO 2-AXIS 3D SPIN STAGE (↑↓ Time · ←→ Forms!)
   // =========================================================
-  if (focusedSlot && focusedPlaced && focusedCube && isCubeRotatable(focusedCube)) {
+  if (isHeroSpinMode && focusedSlot && focusedPlaced && focusedCube) {
     const activeFace = getActiveFace(focusedCube, focusedPlaced);
     const hasVert = hasVerticalAxis(focusedCube);
     const currentForms = getFormsAtLevel(focusedCube, focusedPlaced.tenseLevel);
@@ -187,7 +206,6 @@ export const BottomDock: React.FC<BottomDockProps> = ({
 
     return (
       <section className="animate-dock-in relative flex flex-1 min-h-0 flex-col justify-between rounded-2xl border border-white/12 bg-[#0B101D]/95 p-3 sm:p-4">
-        {/* Top Inspector Bar */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span
@@ -201,9 +219,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
             </span>
             <div className="min-w-0">
               <div className="truncate text-xs font-bold text-white leading-tight">
-                {hasVert
-                  ? '↑↓ Время · ←→ Формы'
-                  : '←→ Вращай влево-вправо'}
+                {hasVert ? '↑↓ Время · ←→ Формы' : '←→ Вращай влево-вправо'}
               </div>
               <div className="truncate text-[10px] text-slate-400">
                 {activeFace.hint ?? focusedCube.ruHint}
@@ -245,9 +261,7 @@ export const BottomDock: React.FC<BottomDockProps> = ({
           </div>
         </div>
 
-        {/* Center Arena: Bounded Vertical Time Rail + True Square 2-Axis 3D Cube */}
         <div className="flex flex-1 min-h-0 items-center justify-center gap-3 sm:gap-6">
-          {/* Left Vertical Time Rail (Future ↑ / Present ● / Past ↓) */}
           {hasVert && (
             <div className="flex flex-col items-stretch gap-1.5">
               {TIME_STEPS.map((step) => {
@@ -292,7 +306,6 @@ export const BottomDock: React.FC<BottomDockProps> = ({
             </div>
           )}
 
-          {/* Square 2-Axis 3D Cube */}
           <HeroCube3D
             key={focusedSlot.id}
             cube={focusedCube}
@@ -305,7 +318,6 @@ export const BottomDock: React.FC<BottomDockProps> = ({
             externalAnim={extAnim}
           />
 
-          {/* Right Axis Legend Spacer (mirrors left rail visually & hints ← → when forms > 1) */}
           {hasVert && (
             <div className="hidden xs:flex sm:flex w-[68px] flex-col items-center justify-center text-center">
               {hasHoriz ? (
@@ -324,7 +336,6 @@ export const BottomDock: React.FC<BottomDockProps> = ({
           )}
         </div>
 
-        {/* Bottom Strip: Forms INSIDE the active Time Layer (swipe ← → or tap) */}
         <div className="flex items-center justify-center gap-1.5">
           {hasHoriz && (
             <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-slate-500 mr-0.5" />
@@ -361,31 +372,20 @@ export const BottomDock: React.FC<BottomDockProps> = ({
   }
 
   // =========================================================
-  // MODE 3: COMPACT CATEGORIZED CUBE BANK (Always Simple Present!)
+  // MODE 3: VERTICAL COLUMNS BY PART OF SPEECH (Aux ALWAYS First!)
   // =========================================================
   const placedCubeIds = new Set(Object.values(placed).map((p) => p.cubeId));
-
-  const availableCategories = POS_ORDER.filter((pos) =>
-    level.cubes.some((c) => c.pos === pos)
+  const neededPosSet = new Set(level.slots.map((s) => s.pos));
+  const unfilledPosSet = new Set(
+    level.slots.filter((s) => !placed[s.id]).map((s) => s.pos)
   );
-
   const highlightedPos: PartOfSpeech | null = focusedSlot ? focusedSlot.pos : null;
-  const effectiveFilter: PartOfSpeech | 'all' =
-    activeFilterPos !== 'all' ? activeFilterPos : 'all';
-
-  const visibleCubes =
-    effectiveFilter === 'all'
-      ? level.cubes
-      : level.cubes.filter((c) => c.pos === effectiveFilter);
-
-  const orderedCubes = [...visibleCubes].sort(
-    (a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos)
-  );
 
   return (
-    <section className="animate-dock-in flex flex-1 min-h-0 flex-col rounded-2xl border border-white/[0.08] bg-[#0B0F1A]/94 p-2.5 sm:p-3.5">
-      {focusedSlot && focusedCube && !isCubeRotatable(focusedCube) ? (
-        <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5">
+    <section className="animate-dock-in flex flex-1 min-h-0 flex-col rounded-2xl border border-white/[0.08] bg-[#0B0F1A]/94 p-2 sm:p-3">
+      {/* If user tapped a fixed placed cube on the shelf, show crisp remove bar */}
+      {focusedSlot && focusedCube && !isCubeRotatable(focusedCube) && (
+        <div className="mb-2 flex shrink-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-2.5 py-1.5">
           <div className="min-w-0 text-xs text-slate-300 truncate">
             <span className="font-semibold text-white">
               «{getDefaultFace(focusedCube).text}»
@@ -410,131 +410,126 @@ export const BottomDock: React.FC<BottomDockProps> = ({
             </button>
           </div>
         </div>
-      ) : (
-        <div className="no-scrollbar mb-2 flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          <button
-            type="button"
-            onClick={() => onChangeFilterPos('all')}
-            className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-              effectiveFilter === 'all'
-                ? 'border-white/30 bg-white/14 text-white'
-                : 'border-white/8 bg-white/[0.03] text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Все
-          </button>
-
-          {availableCategories.map((pos) => {
-            const meta = POS_META[pos];
-            const isSelected = effectiveFilter === pos;
-            const isPrompted = highlightedPos === pos && effectiveFilter === 'all';
-            const remaining = level.cubes.filter(
-              (c) => c.pos === pos && !placedCubeIds.has(c.id)
-            ).length;
-
-            return (
-              <button
-                key={pos}
-                type="button"
-                onClick={() => onChangeFilterPos(isSelected ? 'all' : pos)}
-                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer ${
-                  isSelected
-                    ? 'border-white/35 bg-white/15 text-white'
-                    : isPrompted
-                      ? 'border-sky-400/70 bg-sky-500/18 text-sky-200'
-                      : 'border-white/8 bg-white/[0.03] text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: meta.dotColor }}
-                />
-                <span>{meta.shortRu}</span>
-                {remaining === 0 && <Check className="h-2.5 w-2.5 text-emerald-400" />}
-              </button>
-            );
-          })}
-        </div>
       )}
 
-      {/* Dense Tactile 3D Cube Tiles — Every verb rests in simple Present form! */}
-      <div className="no-scrollbar flex flex-1 min-h-0 flex-wrap content-start justify-center gap-1.5 sm:gap-2 overflow-y-auto pt-0.5 pb-1">
-        {orderedCubes.map((cube) => {
-          const isPlaced = placedCubeIds.has(cube.id);
-          const isDragging = draggingCubeId === cube.id;
-          const baseFace = getDefaultFace(cube);
-          const vis = FACE_VISUALS[baseFace.tense];
-          const posMeta = POS_META[cube.pos];
-          const rotatable = isCubeRotatable(cube);
-          const isHighlighted = highlightedPos !== null && highlightedPos === cube.pos;
-          const isDimmedByFocus = highlightedPos !== null && highlightedPos !== cube.pos;
+      {/* Horizontal Strip of Vertical Part-of-Speech Columns (AUX ALWAYS #1!) */}
+      <div className="no-scrollbar flex flex-1 min-h-0 gap-2 overflow-x-auto">
+        {POS_ORDER.map((pos) => {
+          const meta = POS_META[pos];
+          const colCubes = level.cubes.filter((c) => c.pos === pos);
+          if (colCubes.length === 0) return null;
 
-          if (isPlaced) {
-            return (
-              <button
-                key={cube.id}
-                type="button"
-                onClick={() => onReturnPlacedCube(cube.id)}
-                title="Нажми, чтобы вернуть кубик с полочки"
-                className="flex h-[48px] sm:h-[54px] min-w-[74px] sm:min-w-[84px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/45 px-2 text-slate-600 transition hover:border-slate-600 hover:text-slate-300 cursor-pointer"
-              >
-                <span className="font-display text-xs font-semibold line-through">
-                  {baseFace.text}
-                </span>
-                <span className="mt-0.5 text-[8.5px]">на полочке</span>
-              </button>
-            );
-          }
+          const isNeeded = neededPosSet.has(pos);
+          const hasUnfilledSlot = unfilledPosSet.has(pos);
+          const isAllFilledForPos = isNeeded && !hasUnfilledSlot;
+          const isFocusedCol = highlightedPos === pos;
 
           return (
             <div
-              key={cube.id}
-              role="button"
-              tabIndex={0}
-              onPointerDown={(e) => onCubePointerDown(e, cube)}
-              className={`relative flex h-[48px] sm:h-[56px] min-w-[74px] sm:min-w-[86px] flex-col items-center justify-center rounded-[12px] px-2.5 select-none touch-none transition-all duration-150 cursor-grab active:cursor-grabbing ${
-                isDragging
-                  ? 'opacity-25 scale-95'
-                  : isHighlighted
-                    ? 'scale-[1.04] ring-2 ring-sky-400/90'
-                    : isDimmedByFocus
-                      ? 'opacity-35'
-                      : 'hover:-translate-y-0.5 active:scale-95'
-              }`}
-              style={{
-                background: vis.surface,
-                border: `1.5px solid ${vis.border}`,
-                boxShadow: `0 4px 0 rgba(4, 7, 15, 0.92), 0 6px 14px rgba(0, 0, 0, 0.5), 0 0 12px ${vis.puddle}`,
+              key={pos}
+              ref={(el) => {
+                columnRefs.current[pos] = el;
               }}
+              className={`flex h-full w-[102px] sm:w-[114px] shrink-0 flex-col rounded-xl border transition-all duration-200 ${
+                isFocusedCol
+                  ? 'border-sky-400/80 bg-sky-950/25 shadow-[0_0_18px_rgba(56,189,248,0.2)]'
+                  : isNeeded
+                    ? 'border-white/[0.09] bg-slate-900/55'
+                    : 'border-white/[0.04] bg-slate-950/45 opacity-60'
+              }`}
             >
-              <span
-                className="pointer-events-none absolute left-1.5 top-1.5 h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: posMeta.dotColor }}
-              />
+              {/* Sticky Column Header */}
+              <div className="flex shrink-0 items-center justify-between gap-1 border-b border-white/[0.07] px-2 py-1.5">
+                <div className="flex items-center gap-1 min-w-0">
+                  <span
+                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-[9.5px] font-bold"
+                    style={{
+                      backgroundColor: `${meta.dotColor}24`,
+                      color: meta.dotColor,
+                    }}
+                  >
+                    {meta.symbol}
+                  </span>
+                  <span className="truncate text-[10.5px] font-bold text-slate-200">
+                    {meta.shortRu}
+                  </span>
+                </div>
 
-              {rotatable && (
-                <ArrowUpDown
-                  className="pointer-events-none absolute right-1.5 top-1.5 h-2.5 w-2.5 opacity-80"
-                  style={{ color: vis.tagText }}
-                />
-              )}
+                {isAllFilledForPos ? (
+                  <Check className="h-3 w-3 shrink-0 text-emerald-400" />
+                ) : (
+                  <span className="text-[9.5px] font-semibold text-slate-500">
+                    {colCubes.length}
+                  </span>
+                )}
+              </div>
 
-              <span
-                className="font-display text-[15px] font-bold leading-none"
-                style={{ color: vis.text }}
-              >
-                {baseFace.text}
-              </span>
+              {/* Vertical Scrollable Stack of Word Cubes in this Column */}
+              <div className="no-scrollbar flex flex-1 min-h-0 flex-col gap-1.5 overflow-y-auto p-1.5">
+                {colCubes.map((cube) => {
+                  const isPlaced = placedCubeIds.has(cube.id);
+                  const isDragging = draggingCubeId === cube.id;
+                  const baseFace = getDefaultFace(cube);
+                  const vis = FACE_VISUALS[baseFace.tense];
+                  const rotatable = isCubeRotatable(cube);
 
-              {!hideHints ? (
-                <span className="mt-1 max-w-[86px] truncate text-[9.5px] leading-none text-slate-400">
-                  {cube.ruHint}
-                </span>
-              ) : (
-                <span className="mt-1 text-[9px] leading-none text-slate-500">
-                  {posMeta.shortRu}
-                </span>
-              )}
+                  if (isPlaced) {
+                    return (
+                      <button
+                        key={cube.id}
+                        type="button"
+                        onClick={() => onReturnPlacedCube(cube.id)}
+                        title="Нажми, чтобы вернуть кубик с полочки"
+                        className="flex w-full shrink-0 flex-col items-center justify-center rounded-lg border border-dashed border-slate-800 bg-slate-950/55 py-2 px-1.5 text-slate-600 transition hover:border-slate-600 hover:text-slate-300 cursor-pointer"
+                      >
+                        <span className="font-display text-xs font-semibold line-through leading-none">
+                          {baseFace.text}
+                        </span>
+                        <span className="mt-0.5 text-[8.5px]">на полочке</span>
+                      </button>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={cube.id}
+                      role="button"
+                      tabIndex={0}
+                      onPointerDown={(e) => onCubePointerDown(e, cube)}
+                      className={`relative flex w-full shrink-0 flex-col items-center justify-center rounded-[10px] py-2 px-1.5 select-none transition-all duration-150 cursor-grab active:cursor-grabbing ${
+                        isDragging
+                          ? 'opacity-25 scale-95'
+                          : 'hover:brightness-110 active:scale-95'
+                      }`}
+                      style={{
+                        background: vis.surface,
+                        border: `1.5px solid ${vis.border}`,
+                        boxShadow: `0 3px 0 rgba(4, 7, 15, 0.9), 0 0 10px ${vis.puddle}`,
+                      }}
+                    >
+                      {rotatable && (
+                        <ArrowUpDown
+                          className="pointer-events-none absolute right-1.5 top-1.5 h-2.5 w-2.5 opacity-75"
+                          style={{ color: vis.tagText }}
+                        />
+                      )}
+
+                      <span
+                        className="font-display text-[14px] font-bold leading-none"
+                        style={{ color: vis.text }}
+                      >
+                        {baseFace.text}
+                      </span>
+
+                      {!hideHints && (
+                        <span className="mt-1 max-w-full truncate text-[9.5px] leading-none text-slate-400">
+                          {cube.ruHint}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           );
         })}

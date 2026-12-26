@@ -1,0 +1,269 @@
+import { CubeDef, FaceTense, PartOfSpeech } from '../types';
+
+export const makeVerb = (
+  id: string,
+  ruHint: string,
+  forms: {
+    base: string;
+    third: string;
+    ing: string;
+    past: string;
+    pastParticiple?: string;
+  }
+): CubeDef => ({
+  id,
+  pos: 'verb',
+  ruHint,
+  matrix: {
+    future: [
+      {
+        text: `will ${forms.base}`,
+        tense: 'future',
+        tag: 'Future',
+        hint: 'Будущее · простое',
+      },
+    ],
+    present: [
+      { text: forms.base, tense: 'base', tag: 'V1 Base', hint: 'Настоящее / База' },
+      { text: forms.third, tense: 'present', tag: 'Present +s', hint: 'Настоящее · he/she/it' },
+      { text: forms.ing, tense: 'continuous', tag: 'V-ing', hint: 'Настоящее · процесс' },
+    ],
+    past: forms.pastParticiple
+      ? [
+          { text: forms.past, tense: 'past', tag: 'Past V2', hint: 'Прошедшее · Simple' },
+          { text: forms.pastParticiple, tense: 'past', tag: 'Past V3', hint: 'Прошедшее · Perfect' },
+        ]
+      : [{ text: forms.past, tense: 'past', tag: 'Past V2', hint: 'Прошедшее время' }],
+  },
+});
+
+export const makeFixed = (
+  id: string,
+  pos: PartOfSpeech,
+  text: string,
+  ruHint: string,
+  tense: FaceTense = 'neutral',
+  tag?: string
+): CubeDef => ({
+  id,
+  pos,
+  ruHint,
+  matrix: {
+    present: [{ text, tense, tag, hint: ruHint }],
+  },
+});
+
+/**
+ * Rich shared vocabulary bank organized by part of speech.
+ * Every verb & auxiliary rests in its simple Present form at the bottom.
+ */
+export const AUX_CUBES: CubeDef[] = [
+  {
+    id: 'aux_do',
+    pos: 'aux',
+    ruHint: 'действие',
+    matrix: {
+      future: [
+        { text: 'will', tense: 'future', tag: 'Future', hint: 'Будущее · простое' },
+        { text: 'will be', tense: 'future', tag: 'Future · be', hint: 'Будущее · процесс' },
+      ],
+      present: [
+        { text: 'do', tense: 'present', tag: 'Present', hint: 'Настоящее · I/you/we/they' },
+        { text: 'does', tense: 'present', tag: 'Present 3л.', hint: 'Настоящее · he/she/it' },
+      ],
+      past: [{ text: 'did', tense: 'past', tag: 'Past', hint: 'Прошедшее · все лица' }],
+    },
+  },
+  {
+    id: 'aux_be',
+    pos: 'aux',
+    ruHint: 'быть',
+    matrix: {
+      future: [{ text: 'will be', tense: 'future', tag: 'Future', hint: 'Будущее · быть' }],
+      present: [
+        { text: 'are', tense: 'present', tag: 'Present', hint: 'Настоящее · you/we/they' },
+        { text: 'is', tense: 'present', tag: 'Present 3л.', hint: 'Настоящее · he/she/it' },
+        { text: 'am', tense: 'present', tag: 'Present · I', hint: 'Настоящее · I' },
+      ],
+      past: [
+        { text: 'were', tense: 'past', tag: 'Past', hint: 'Прошедшее · you/we/they' },
+        { text: 'was', tense: 'past', tag: 'Past ед.', hint: 'Прошедшее · I/he/she/it' },
+      ],
+    },
+  },
+  {
+    id: 'aux_have',
+    pos: 'aux',
+    ruHint: 'иметь / Perf',
+    matrix: {
+      future: [{ text: 'will have', tense: 'future', tag: 'Future Perf', hint: 'Будущее · к сроку' }],
+      present: [
+        { text: 'have', tense: 'present', tag: 'Present Perf', hint: 'Настоящее · I/you/we/they' },
+        { text: 'has', tense: 'present', tag: 'Present 3л.', hint: 'Настоящее · he/she/it' },
+      ],
+      past: [{ text: 'had', tense: 'past', tag: 'Past Perf', hint: 'Прошедшее · до момента' }],
+    },
+  },
+  {
+    id: 'aux_can',
+    pos: 'aux',
+    ruHint: 'мочь',
+    matrix: {
+      future: [{ text: 'will be able', tense: 'future', tag: 'Future', hint: 'Сможет в будущем' }],
+      present: [{ text: 'can', tense: 'present', tag: 'Present', hint: 'Мочь сейчас' }],
+      past: [{ text: 'could', tense: 'past', tag: 'Past', hint: 'Мог в прошлом' }],
+    },
+  },
+];
+
+export const WH_CUBES: CubeDef[] = [
+  makeFixed('wh_how', 'wh', 'How', 'как'),
+  makeFixed('wh_why', 'wh', 'Why', 'почему'),
+  makeFixed('wh_when', 'wh', 'When', 'когда'),
+  makeFixed('wh_where', 'wh', 'Where', 'где / куда'),
+  makeFixed('wh_what', 'wh', 'What', 'что / какой'),
+  makeFixed('wh_who', 'wh', 'Who', 'кто'),
+  makeFixed('wh_which', 'wh', 'Which', 'который'),
+];
+
+export const SUBJECT_CUBES: CubeDef[] = [
+  makeFixed('subj_i', 'subject', 'I', 'я'),
+  makeFixed('subj_you', 'subject', 'you', 'ты / вы'),
+  makeFixed('subj_he', 'subject', 'he', 'он'),
+  makeFixed('subj_she', 'subject', 'she', 'она'),
+  makeFixed('subj_we', 'subject', 'we', 'мы'),
+  makeFixed('subj_they', 'subject', 'they', 'они'),
+  makeFixed('subj_it', 'subject', 'it', 'оно / это'),
+];
+
+export const VERB_CUBES: CubeDef[] = [
+  makeVerb('verb_hear', 'слышать', { base: 'hear', third: 'hears', ing: 'hearing', past: 'heard' }),
+  makeVerb('verb_see', 'видеть', { base: 'see', third: 'sees', ing: 'seeing', past: 'saw', pastParticiple: 'seen' }),
+  makeVerb('verb_know', 'знать', { base: 'know', third: 'knows', ing: 'knowing', past: 'knew', pastParticiple: 'known' }),
+  makeVerb('verb_like', 'нравиться', { base: 'like', third: 'likes', ing: 'liking', past: 'liked' }),
+  makeVerb('verb_go', 'ходить', { base: 'go', third: 'goes', ing: 'going', past: 'went', pastParticiple: 'gone' }),
+  makeVerb('verb_visit', 'посещать', { base: 'visit', third: 'visits', ing: 'visiting', past: 'visited' }),
+  makeVerb('verb_find', 'находить', { base: 'find', third: 'finds', ing: 'finding', past: 'found' }),
+  makeVerb('verb_make', 'делать', { base: 'make', third: 'makes', ing: 'making', past: 'made' }),
+  makeVerb('verb_take', 'брать', { base: 'take', third: 'takes', ing: 'taking', past: 'took', pastParticiple: 'taken' }),
+  makeVerb('verb_think', 'думать', { base: 'think', third: 'thinks', ing: 'thinking', past: 'thought' }),
+  makeVerb('verb_read', 'читать', { base: 'read', third: 'reads', ing: 'reading', past: 'read' }),
+  makeVerb('verb_buy', 'покупать', { base: 'buy', third: 'buys', ing: 'buying', past: 'bought' }),
+  makeVerb('verb_work', 'работать', { base: 'work', third: 'works', ing: 'working', past: 'worked' }),
+  makeVerb('verb_leave', 'уходить', { base: 'leave', third: 'leaves', ing: 'leaving', past: 'left' }),
+  makeVerb('verb_want', 'хотеть', { base: 'want', third: 'wants', ing: 'wanting', past: 'wanted' }),
+  makeVerb('verb_live', 'жить', { base: 'live', third: 'lives', ing: 'living', past: 'lived' }),
+];
+
+export const PREPOSITION_CUBES: CubeDef[] = [
+  makeFixed('prep_about', 'preposition', 'about', 'о / об'),
+  makeFixed('prep_to', 'preposition', 'to', 'в / к'),
+  makeFixed('prep_in', 'preposition', 'in', 'внутри'),
+  makeFixed('prep_at', 'preposition', 'at', 'у / в'),
+  makeFixed('prep_on', 'preposition', 'on', 'на'),
+  makeFixed('prep_from', 'preposition', 'from', 'из / от'),
+  makeFixed('prep_with', 'preposition', 'with', 'с'),
+  makeFixed('prep_for', 'preposition', 'for', 'для'),
+];
+
+export const DETERMINER_CUBES: CubeDef[] = [
+  {
+    id: 'det_this',
+    pos: 'determiner',
+    ruHint: 'этот / тот',
+    matrix: {
+      present: [
+        { text: 'this', tense: 'neutral', tag: 'ед. близко', hint: 'этот / эта / это' },
+        { text: 'that', tense: 'neutral', tag: 'ед. далеко', hint: 'тот / та / то' },
+        { text: 'these', tense: 'neutral', tag: 'мн. близко', hint: 'эти' },
+        { text: 'those', tense: 'neutral', tag: 'мн. далеко', hint: 'те' },
+      ],
+    },
+  },
+  makeFixed('det_the', 'determiner', 'the', 'конкретный'),
+  {
+    id: 'det_a',
+    pos: 'determiner',
+    ruHint: 'один / любой',
+    matrix: {
+      present: [
+        { text: 'a', tense: 'neutral', tag: 'согласн.', hint: 'один / какой-то' },
+        { text: 'an', tense: 'neutral', tag: 'гласн.', hint: 'перед гласной' },
+      ],
+    },
+  },
+  {
+    id: 'det_my',
+    pos: 'determiner',
+    ruHint: 'мой / твой',
+    matrix: {
+      present: [
+        { text: 'my', tense: 'neutral', tag: 'мой', hint: 'мой / моя / моё' },
+        { text: 'your', tense: 'neutral', tag: 'твой', hint: 'твой / ваш' },
+        { text: 'his', tense: 'neutral', tag: 'его', hint: 'его' },
+        { text: 'her', tense: 'neutral', tag: 'её', hint: 'её' },
+      ],
+    },
+  },
+  makeFixed('det_every', 'determiner', 'every', 'каждый'),
+  makeFixed('det_some', 'determiner', 'some', 'несколько'),
+];
+
+export const NOUN_CUBES: CubeDef[] = [
+  makeFixed('noun_place', 'noun', 'place', 'место'),
+  makeFixed('noun_city', 'noun', 'city', 'город'),
+  makeFixed('noun_cafe', 'noun', 'cafe', 'кафе'),
+  makeFixed('noun_museum', 'noun', 'museum', 'музей'),
+  makeFixed('noun_park', 'noun', 'park', 'парк'),
+  makeFixed('noun_house', 'noun', 'house', 'дом'),
+  makeFixed('noun_time', 'noun', 'time', 'время'),
+  makeFixed('noun_friend', 'noun', 'friend', 'друг'),
+  makeFixed('noun_book', 'noun', 'book', 'книга'),
+  makeFixed('noun_movie', 'noun', 'movie', 'фильм'),
+  makeFixed('noun_coffee', 'noun', 'coffee', 'кофе'),
+  makeFixed('noun_work', 'noun', 'work', 'работа'),
+];
+
+export const ADVERB_CUBES: CubeDef[] = [
+  makeFixed('adv_yesterday', 'adverb', 'yesterday', 'вчера', 'past', 'Past'),
+  makeFixed('adv_tomorrow', 'adverb', 'tomorrow', 'завтра', 'future', 'Future'),
+  makeFixed('adv_today', 'adverb', 'today', 'сегодня', 'present', 'Present'),
+  makeFixed('adv_often', 'adverb', 'often', 'часто', 'present', 'Present'),
+  makeFixed('adv_always', 'adverb', 'always', 'всегда', 'present', 'Present'),
+  makeFixed('adv_never', 'adverb', 'never', 'никогда'),
+  makeFixed('adv_soon', 'adverb', 'soon', 'скоро', 'future', 'Future'),
+  makeFixed('adv_now', 'adverb', 'now', 'сейчас', 'present', 'Present'),
+  makeFixed('adv_here', 'adverb', 'here', 'здесь'),
+];
+
+export const ALL_VOCAB_CUBES: CubeDef[] = [
+  ...AUX_CUBES,
+  ...WH_CUBES,
+  ...SUBJECT_CUBES,
+  ...VERB_CUBES,
+  ...PREPOSITION_CUBES,
+  ...DETERMINER_CUBES,
+  ...NOUN_CUBES,
+  ...ADVERB_CUBES,
+];
+
+/** Deterministic seeded order per level so target words aren't always #1 in their column! */
+export function buildLevelVocab(seed: number): CubeDef[] {
+  const rotateList = <T,>(items: T[], offset: number): T[] => {
+    if (items.length <= 1) return items;
+    const k = ((offset % items.length) + items.length) % items.length;
+    return [...items.slice(k), ...items.slice(0, k)];
+  };
+
+  return [
+    // Keep aux_do first or near top in column 1, mix others gently
+    ...AUX_CUBES,
+    ...rotateList(WH_CUBES, seed * 2),
+    ...rotateList(SUBJECT_CUBES, seed),
+    ...rotateList(VERB_CUBES, seed * 3),
+    ...rotateList(PREPOSITION_CUBES, seed * 2),
+    ...rotateList(DETERMINER_CUBES, seed),
+    ...rotateList(NOUN_CUBES, seed * 3),
+    ...rotateList(ADVERB_CUBES, seed * 2),
+  ];
+}

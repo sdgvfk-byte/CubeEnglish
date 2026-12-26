@@ -1,4 +1,5 @@
-import { CubeDef, FaceTense, LevelDef, PartOfSpeech, Tense } from '../types';
+import { FaceTense, LevelDef, PartOfSpeech, Tense } from '../types';
+import { buildLevelVocab } from './vocab';
 
 export interface TenseTheme {
   id: Tense;
@@ -129,27 +130,27 @@ export interface PosMeta {
 }
 
 export const POS_META: Record<PartOfSpeech, PosMeta> = {
-  wh: {
-    id: 'wh',
-    labelRu: 'Вопрос / Наречие',
-    shortRu: 'Вопрос',
-    pluralRu: 'Вопросительные слова',
-    symbol: '?',
-    dotColor: '#A78BFA',
-  },
   aux: {
     id: 'aux',
     labelRu: 'Вспом. глагол',
     shortRu: 'Вспом.',
-    pluralRu: 'Вспомогательные глаголы',
+    pluralRu: 'Вспомогательные',
     symbol: '⚡',
     dotColor: '#38BDF8',
+  },
+  wh: {
+    id: 'wh',
+    labelRu: 'Вопрос / Наречие',
+    shortRu: 'Вопрос',
+    pluralRu: 'Вопросы',
+    symbol: '?',
+    dotColor: '#A78BFA',
   },
   subject: {
     id: 'subject',
     labelRu: 'Подлежащее',
     shortRu: 'Кто?',
-    pluralRu: 'Подлежащее (кто?)',
+    pluralRu: 'Подлежащее',
     symbol: '●',
     dotColor: '#34D399',
   },
@@ -157,7 +158,7 @@ export const POS_META: Record<PartOfSpeech, PosMeta> = {
     id: 'verb',
     labelRu: 'Основной глагол',
     shortRu: 'Глагол',
-    pluralRu: 'Глаголы действия',
+    pluralRu: 'Глаголы',
     symbol: '▶',
     dotColor: '#FBBF24',
   },
@@ -181,7 +182,7 @@ export const POS_META: Record<PartOfSpeech, PosMeta> = {
     id: 'noun',
     labelRu: 'Существительное',
     shortRu: 'Предмет',
-    pluralRu: 'Существительные',
+    pluralRu: 'Существит.',
     symbol: '■',
     dotColor: '#818CF8',
   },
@@ -195,9 +196,10 @@ export const POS_META: Record<PartOfSpeech, PosMeta> = {
   },
 };
 
+/** Auxiliary verb column is ALWAYS first! */
 export const POS_ORDER: PartOfSpeech[] = [
-  'wh',
   'aux',
+  'wh',
   'subject',
   'verb',
   'preposition',
@@ -205,118 +207,6 @@ export const POS_ORDER: PartOfSpeech[] = [
   'noun',
   'adverb',
 ];
-
-/** Every auxiliary & verb ALWAYS rests in the bottom bank at Present (simple form, index 0)! */
-const makeAuxDo = (id: string): CubeDef => ({
-  id,
-  pos: 'aux',
-  ruHint: 'помощник',
-  matrix: {
-    future: [
-      { text: 'will', tense: 'future', tag: 'Future', hint: 'Будущее · простое' },
-      { text: 'will be', tense: 'future', tag: 'Future · be', hint: 'Будущее · процесс' },
-    ],
-    present: [
-      { text: 'do', tense: 'present', tag: 'Present', hint: 'Настоящее · I/you/we/they' },
-      { text: 'does', tense: 'present', tag: 'Present 3л.', hint: 'Настоящее · he/she/it' },
-    ],
-    past: [
-      { text: 'did', tense: 'past', tag: 'Past', hint: 'Прошедшее · все лица' },
-    ],
-  },
-});
-
-const makeAuxBe = (id: string): CubeDef => ({
-  id,
-  pos: 'aux',
-  ruHint: 'быть',
-  matrix: {
-    future: [
-      { text: 'will be', tense: 'future', tag: 'Future', hint: 'Будущее · быть' },
-    ],
-    present: [
-      { text: 'are', tense: 'present', tag: 'Present', hint: 'Настоящее · you/we/they' },
-      { text: 'is', tense: 'present', tag: 'Present 3л.', hint: 'Настоящее · he/she/it' },
-      { text: 'am', tense: 'present', tag: 'Present · I', hint: 'Настоящее · I' },
-    ],
-    past: [
-      { text: 'were', tense: 'past', tag: 'Past', hint: 'Прошедшее · you/we/they' },
-      { text: 'was', tense: 'past', tag: 'Past ед.', hint: 'Прошедшее · I/he/she/it' },
-    ],
-  },
-});
-
-const makeVerb = (
-  id: string,
-  ruHint: string,
-  forms: {
-    base: string;
-    third: string;
-    ing: string;
-    past: string;
-    pastParticiple?: string;
-  }
-): CubeDef => ({
-  id,
-  pos: 'verb',
-  ruHint,
-  matrix: {
-    future: [
-      {
-        text: `will ${forms.base}`,
-        tense: 'future',
-        tag: 'Future',
-        hint: 'Будущее · простое',
-      },
-    ],
-    present: [
-      { text: forms.base, tense: 'base', tag: 'V1 Base', hint: 'Базовая / Present (I/you/we/they)' },
-      { text: forms.third, tense: 'present', tag: 'Present +s', hint: 'Настоящее · he/she/it' },
-      { text: forms.ing, tense: 'continuous', tag: 'V-ing', hint: 'Настоящее · процесс' },
-    ],
-    past: forms.pastParticiple
-      ? [
-          { text: forms.past, tense: 'past', tag: 'Past V2', hint: 'Прошедшее · Simple' },
-          {
-            text: forms.pastParticiple,
-            tense: 'past',
-            tag: 'Past V3',
-            hint: 'Прошедшее · Perfect',
-          },
-        ]
-      : [{ text: forms.past, tense: 'past', tag: 'Past V2', hint: 'Прошедшее время' }],
-  },
-});
-
-const makeDetThis = (id: string): CubeDef => ({
-  id,
-  pos: 'determiner',
-  ruHint: 'этот / тот',
-  matrix: {
-    present: [
-      { text: 'this', tense: 'neutral', tag: 'ед. близко', hint: 'этот / эта / это' },
-      { text: 'that', tense: 'neutral', tag: 'ед. далеко', hint: 'тот / та / то' },
-      { text: 'these', tense: 'neutral', tag: 'мн. близко', hint: 'эти' },
-      { text: 'those', tense: 'neutral', tag: 'мн. далеко', hint: 'те' },
-    ],
-  },
-});
-
-const makeFixed = (
-  id: string,
-  pos: PartOfSpeech,
-  text: string,
-  ruHint: string,
-  tense: FaceTense = 'neutral',
-  tag?: string
-): CubeDef => ({
-  id,
-  pos,
-  ruHint,
-  matrix: {
-    present: [{ text, tense, tag, hint: ruHint }],
-  },
-});
 
 export const LEVELS: LevelDef[] = [
   {
@@ -339,21 +229,7 @@ export const LEVELS: LevelDef[] = [
       { id: 's6', pos: 'determiner', label: 'Определитель', shortLabel: 'Этот', expectedCubeId: 'det_this', expectedFaceText: 'this' },
       { id: 's7', pos: 'noun', label: 'Существительное', shortLabel: 'Предмет', expectedCubeId: 'noun_place', expectedFaceText: 'place' },
     ],
-    cubes: [
-      makeFixed('wh_how', 'wh', 'How', 'как'),
-      makeFixed('wh_where', 'wh', 'Where', 'где'),
-      makeAuxDo('aux_do'),
-      makeAuxBe('aux_be'),
-      makeFixed('subj_you', 'subject', 'you', 'вы / ты'),
-      makeFixed('subj_they', 'subject', 'they', 'они'),
-      makeVerb('verb_hear', 'слышать', { base: 'hear', third: 'hears', ing: 'hearing', past: 'heard' }),
-      makeVerb('verb_know', 'знать', { base: 'know', third: 'knows', ing: 'knowing', past: 'knew', pastParticiple: 'known' }),
-      makeFixed('prep_about', 'preposition', 'about', 'о / об'),
-      makeFixed('prep_in', 'preposition', 'in', 'в'),
-      makeDetThis('det_this'),
-      makeFixed('noun_place', 'noun', 'place', 'место'),
-      makeFixed('noun_city', 'noun', 'city', 'город'),
-    ],
+    cubes: buildLevelVocab(1),
   },
 
   {
@@ -375,18 +251,7 @@ export const LEVELS: LevelDef[] = [
       { id: 's5', pos: 'determiner', label: 'Определитель', shortLabel: 'Этот', expectedCubeId: 'det_this', expectedFaceText: 'this' },
       { id: 's6', pos: 'noun', label: 'Существительное', shortLabel: 'Предмет', expectedCubeId: 'noun_place', expectedFaceText: 'place' },
     ],
-    cubes: [
-      makeFixed('wh_why', 'wh', 'Why', 'почему'),
-      makeFixed('wh_how', 'wh', 'How', 'как'),
-      makeAuxDo('aux_do'),
-      makeFixed('subj_he', 'subject', 'he', 'он'),
-      makeFixed('subj_you', 'subject', 'you', 'вы / ты'),
-      makeVerb('verb_like', 'нравиться', { base: 'like', third: 'likes', ing: 'liking', past: 'liked' }),
-      makeVerb('verb_see', 'видеть', { base: 'see', third: 'sees', ing: 'seeing', past: 'saw', pastParticiple: 'seen' }),
-      makeDetThis('det_this'),
-      makeFixed('noun_place', 'noun', 'place', 'место'),
-      makeFixed('noun_cafe', 'noun', 'cafe', 'кафе'),
-    ],
+    cubes: buildLevelVocab(2),
   },
 
   {
@@ -408,18 +273,7 @@ export const LEVELS: LevelDef[] = [
       { id: 's5', pos: 'determiner', label: 'Определитель', shortLabel: 'Этот', expectedCubeId: 'det_this', expectedFaceText: 'this' },
       { id: 's6', pos: 'noun', label: 'Существительное', shortLabel: 'Предмет', expectedCubeId: 'noun_place', expectedFaceText: 'place' },
     ],
-    cubes: [
-      makeFixed('wh_when', 'wh', 'When', 'когда'),
-      makeFixed('wh_where', 'wh', 'Where', 'где'),
-      makeAuxDo('aux_do'),
-      makeFixed('subj_you', 'subject', 'you', 'ты / вы'),
-      makeFixed('subj_we', 'subject', 'we', 'мы'),
-      makeVerb('verb_visit', 'посетить', { base: 'visit', third: 'visits', ing: 'visiting', past: 'visited' }),
-      makeVerb('verb_find', 'найти', { base: 'find', third: 'finds', ing: 'finding', past: 'found' }),
-      makeDetThis('det_this'),
-      makeFixed('noun_place', 'noun', 'place', 'место'),
-      makeFixed('noun_museum', 'noun', 'museum', 'музей'),
-    ],
+    cubes: buildLevelVocab(3),
   },
 
   {
@@ -441,18 +295,7 @@ export const LEVELS: LevelDef[] = [
       { id: 's5', pos: 'noun', label: 'Существительное', shortLabel: 'Предмет', expectedCubeId: 'noun_place', expectedFaceText: 'place' },
       { id: 's6', pos: 'adverb', label: 'Когда?', shortLabel: 'Когда', expectedCubeId: 'adv_yesterday', expectedFaceText: 'yesterday' },
     ],
-    cubes: [
-      makeFixed('subj_i', 'subject', 'I', 'я'),
-      makeFixed('subj_we', 'subject', 'We', 'мы'),
-      makeVerb('verb_hear', 'слышать', { base: 'hear', third: 'hears', ing: 'hearing', past: 'heard' }),
-      makeVerb('verb_read', 'читать', { base: 'read', third: 'reads', ing: 'reading', past: 'read' }),
-      makeFixed('prep_about', 'preposition', 'about', 'о / об'),
-      makeFixed('prep_at', 'preposition', 'at', 'в / у'),
-      makeDetThis('det_this'),
-      makeFixed('noun_place', 'noun', 'place', 'место'),
-      makeFixed('adv_yesterday', 'adverb', 'yesterday', 'вчера', 'past', 'Past'),
-      makeFixed('adv_tomorrow', 'adverb', 'tomorrow', 'завтра', 'future', 'Future'),
-    ],
+    cubes: buildLevelVocab(4),
   },
 
   {
@@ -474,18 +317,7 @@ export const LEVELS: LevelDef[] = [
       { id: 's5', pos: 'determiner', label: 'Определитель', shortLabel: 'Это', expectedCubeId: 'det_this', expectedFaceText: 'this' },
       { id: 's6', pos: 'noun', label: 'Существительное', shortLabel: 'Куда', expectedCubeId: 'noun_cafe', expectedFaceText: 'cafe' },
     ],
-    cubes: [
-      makeFixed('subj_she', 'subject', 'She', 'она'),
-      makeFixed('subj_they', 'subject', 'They', 'они'),
-      makeFixed('adv_often', 'adverb', 'often', 'часто', 'present', 'Present'),
-      makeFixed('adv_never', 'adverb', 'never', 'никогда'),
-      makeVerb('verb_go', 'ходить', { base: 'go', third: 'goes', ing: 'going', past: 'went', pastParticiple: 'gone' }),
-      makeFixed('prep_to', 'preposition', 'to', 'в (куда)'),
-      makeFixed('prep_from', 'preposition', 'from', 'из'),
-      makeDetThis('det_this'),
-      makeFixed('noun_cafe', 'noun', 'cafe', 'кафе'),
-      makeFixed('noun_park', 'noun', 'park', 'парк'),
-    ],
+    cubes: buildLevelVocab(5),
   },
 
   {
@@ -507,17 +339,6 @@ export const LEVELS: LevelDef[] = [
       { id: 's5', pos: 'noun', label: 'Существительное', shortLabel: 'Предмет', expectedCubeId: 'noun_city', expectedFaceText: 'city' },
       { id: 's6', pos: 'adverb', label: 'Когда?', shortLabel: 'Когда', expectedCubeId: 'adv_tomorrow', expectedFaceText: 'tomorrow' },
     ],
-    cubes: [
-      makeFixed('subj_we', 'subject', 'We', 'мы'),
-      makeFixed('subj_i', 'subject', 'I', 'я'),
-      makeAuxDo('aux_do'),
-      makeVerb('verb_see', 'видеть', { base: 'see', third: 'sees', ing: 'seeing', past: 'saw', pastParticiple: 'seen' }),
-      makeVerb('verb_leave', 'покидать', { base: 'leave', third: 'leaves', ing: 'leaving', past: 'left' }),
-      makeDetThis('det_this'),
-      makeFixed('noun_city', 'noun', 'city', 'город'),
-      makeFixed('noun_place', 'noun', 'place', 'место'),
-      makeFixed('adv_tomorrow', 'adverb', 'tomorrow', 'завтра', 'future', 'Future'),
-      makeFixed('adv_yesterday', 'adverb', 'yesterday', 'вчера', 'past', 'Past'),
-    ],
+    cubes: buildLevelVocab(6),
   },
 ];
