@@ -1,0 +1,17 @@
+{
+  "name": "CUBE — Английский на кубиках",
+  "short_name": "CUBE",
+  "description": "Интерактивный 3D-тренажёр времён и порядка слов в английском языке",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#090B12",
+  "theme_color": "#090B12",
+  "icons": [
+    {
+      "src": "./cube-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

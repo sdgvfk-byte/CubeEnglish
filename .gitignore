@@ -1,0 +1,19 @@
+# Dependencies & builds
+node_modules/
+dist/
+*.local
+*.tsbuildinfo
+
+# Local Telegram bridge / personal inbox (NEVER push)
+.tggravity/
+
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db
