@@ -131,7 +131,7 @@ export const AUX_CUBES: CubeDef[] = [
   {
     id: 'aux_can',
     pos: 'aux',
-    ruHint: 'мочь',
+    ruHint: 'мочь (модальн.)',
     matrix: {
       future: [{ text: 'will be able', tense: 'future', tag: 'Future', hint: 'Сможет в будущем' }],
       present: [
@@ -156,14 +156,14 @@ export const WH_CUBES: CubeDef[] = [
   makeFixed('wh_which', 'wh', 'Which', 'который'),
 ];
 
-export const SUBJECT_CUBES: CubeDef[] = [
-  makeFixed('subj_i', 'subject', 'I', 'я'),
-  makeFixed('subj_you', 'subject', 'you', 'ты / вы'),
-  makeFixed('subj_he', 'subject', 'he', 'он'),
-  makeFixed('subj_she', 'subject', 'she', 'она'),
-  makeFixed('subj_we', 'subject', 'we', 'мы'),
-  makeFixed('subj_they', 'subject', 'they', 'они'),
-  makeFixed('subj_it', 'subject', 'it', 'оно / это'),
+export const PRONOUN_CUBES: CubeDef[] = [
+  makeFixed('subj_i', 'pronoun', 'I', 'я'),
+  makeFixed('subj_you', 'pronoun', 'you', 'ты / вы'),
+  makeFixed('subj_he', 'pronoun', 'he', 'он'),
+  makeFixed('subj_she', 'pronoun', 'she', 'она'),
+  makeFixed('subj_we', 'pronoun', 'we', 'мы'),
+  makeFixed('subj_they', 'pronoun', 'they', 'они'),
+  makeFixed('subj_it', 'pronoun', 'it', 'оно / это'),
 ];
 
 export const VERB_CUBES: CubeDef[] = [
@@ -246,20 +246,17 @@ export const DETERMINER_CUBES: CubeDef[] = [
       ],
     },
   },
-  {
-    id: 'det_num',
-    pos: 'determiner',
-    ruHint: 'число (2 / 5)',
-    matrix: {
-      present: [
-        { text: 'two', tense: 'neutral', tag: '2', hint: 'два / две' },
-        { text: 'three', tense: 'neutral', tag: '3', hint: 'три' },
-        { text: 'five', tense: 'neutral', tag: '5', hint: 'пять' },
-      ],
-    },
-  },
   makeFixed('det_every', 'determiner', 'every', 'каждый'),
   makeFixed('det_some', 'determiner', 'some', 'несколько'),
+];
+
+export const NUMERAL_CUBES: CubeDef[] = [
+  makeFixed('num_one', 'numeral', 'one', 'один'),
+  makeFixed('num_two', 'numeral', 'two', 'два / две'),
+  makeFixed('num_three', 'numeral', 'three', 'три'),
+  makeFixed('num_four', 'numeral', 'four', 'четыре'),
+  makeFixed('num_five', 'numeral', 'five', 'пять'),
+  makeFixed('num_ten', 'numeral', 'ten', 'десять'),
 ];
 
 export const NOUN_CUBES: CubeDef[] = [
@@ -310,10 +307,11 @@ export function buildLevelVocab(seed: number): CubeDef[] {
   return [
     ...AUX_CUBES,
     ...rotateList(WH_CUBES, seed * 2),
-    ...rotateList(SUBJECT_CUBES, seed),
+    ...rotateList(PRONOUN_CUBES, seed),
     ...rotateList(VERB_CUBES, seed * 3),
     ...rotateList(PREPOSITION_CUBES, seed * 2),
     ...rotateList(DETERMINER_CUBES, seed),
+    ...rotateList(NUMERAL_CUBES, seed),
     ...rotateList(NOUN_CUBES, seed * 3),
     ...rotateList(ADVERB_CUBES, seed * 2),
   ];

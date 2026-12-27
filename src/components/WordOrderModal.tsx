@@ -206,9 +206,11 @@ export const WordOrderModal: React.FC<WordOrderModalProps> = ({
                 <div className="flex items-start gap-2.5 rounded-xl bg-white/[0.03] p-2.5">
                   <Layers className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
                   <div>
-                    <span className="font-semibold text-white">Столбики по частям речи:</span>{' '}
-                    тап по слову сразу ставит его на полочку, а короткое удержание поднимает
-                    кубик для перетаскивания.
+                    <span className="font-semibold text-white">Члены предложения и части речи:</span>{' '}
+                    на полочке сверху подписаны <strong>члены предложения</strong> (строгий порядок
+                    ролей: <em>Подлежащее → Сказуемое → Дополнение → Место → Время</em>), а в
+                    столбиках снизу — <strong>части речи</strong> (цветная точка показывает,
+                    какая часть речи подходит для роли). Тап ставит слово, удержание — перетаскивает.
                   </div>
                 </div>
 

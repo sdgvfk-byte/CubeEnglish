@@ -6,12 +6,13 @@ export type FaceTense = Tense | 'base' | 'continuous' | 'neutral';
 export type TenseLevel = -1 | 0 | 1;
 
 export type PartOfSpeech =
-  | 'wh'
   | 'aux'
-  | 'subject'
+  | 'wh'
+  | 'pronoun'
   | 'verb'
   | 'preposition'
   | 'determiner'
+  | 'numeral'
   | 'noun'
   | 'adverb';
 

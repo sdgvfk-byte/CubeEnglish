@@ -152,12 +152,12 @@ export function App() {
       if (!slot) return;
 
       if (slot.pos !== cube.pos) {
-        const cubePosLabel = POS_META[cube.pos].shortRu.toLowerCase();
-        const slotPosLabel = POS_META[slot.pos].shortRu.toLowerCase();
+        const cubePosLabel = POS_META[cube.pos].labelRu.toLowerCase();
+        const slotPosLabel = POS_META[slot.pos].labelRu.toLowerCase();
         const defaultText = getDefaultFace(cube).text;
         showReject(
           slotId,
-          `«${defaultText}» (${cubePosLabel}) не встанет сюда — нужен «${slotPosLabel}»`
+          `«${defaultText}» (${cubePosLabel}) не подойдёт в «${slot.label}» — сюда нужно «${slotPosLabel}»`
         );
         return;
       }
